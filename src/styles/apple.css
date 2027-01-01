@@ -258,6 +258,37 @@
   color: var(--ic);
 }
 
+/* MAKÜ renkleriyle: amblemdeki kırmızı ve mavi birlikte */
+[data-gorunum='apple'][data-tema='maku'] .hack {
+  background: linear-gradient(165deg, #e0111d, var(--vurgu) 45%, #a80009);
+}
+[data-gorunum='apple'][data-tema='maku'] .hack .dugme {
+  background: #fff;
+  color: #a80009;
+}
+[data-gorunum='apple'][data-tema='maku'] .adimlar li::before {
+  background: #fff;
+  color: var(--vurgu);
+}
+[data-gorunum='apple'][data-tema='maku'] .adimlar li:not(:last-child)::after {
+  background: rgb(255 255 255 / 0.45);
+}
+[data-gorunum='apple'][data-tema='maku'] .is svg .dolu {
+  fill: var(--vurgu);
+}
+[data-gorunum='apple'][data-tema='maku'] .serit li::before {
+  background: var(--vurgu);
+  opacity: 1;
+}
+[data-gorunum='apple'][data-tema='maku'] .basari:nth-child(3n + 1) .derece {
+  background: color-mix(in srgb, var(--vurgu) 8%, #fff);
+  color: var(--vurgu);
+}
+[data-gorunum='apple'][data-tema='maku'] .ekip li .bas-harf {
+  background: color-mix(in srgb, var(--ana) 13%, #fff);
+  color: var(--ana);
+}
+
 @media (max-width: 980px) {
   [data-gorunum='apple'] .ust.acik {
     border-radius: 30px;

@@ -14,12 +14,12 @@ export const site = {
     "TVT MAKÜ, Burdur Mehmet Akif Ersoy Üniversitesi'nde veriyle uğraşmak isteyen öğrencilerin topluluğu. Atölyeler, hackathonlar ve proje grupları.",
   ornekleriGoster: true,
   /** Arkadaşlar denesin diye renk ve görünüm kutusu. Karar verilince false yap. */
-  secimKutusu: true,
+  secimKutusu: false,
 
   /** Renkler: 'tvt' | 'maku' | 'karisik' */
-  tema: 'karisik',
+  tema: 'maku',
   /** Görünüm: 'renkli' | 'apple' */
-  gorunum: 'renkli',
+  gorunum: 'apple',
 };
 
 /* Dosya adreslerini sitenin yayınlandığı klasöre göre tamamlar; buna dokunma. */
