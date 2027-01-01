@@ -1,0 +1,292 @@
+/* Apple görünümü: cam menü, kenarlıksız büyük kartlar, sistem yazı tipi.
+   Cam etkisi yalnızca üstte yüzen parçalarda; arkasında renk olan yerde işe yarıyor. */
+
+[data-gorunum='apple'] {
+  --zemin: #f5f5f7;
+  --ic: #1d1d1f;
+  --ic-2: #5c5c62;
+  --golge: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.06);
+  --cam: rgb(255 255 255 / 0.62);
+  --cam-kenar: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.45),
+    0 8px 30px rgb(0 0 0 / 0.1);
+  --n1: #ffffff;
+  --n2: var(--vurgu);
+  --n3: #a9dcff;
+}
+[data-gorunum='apple'][data-tema='maku'] {
+  --n2: #ffd3d0;
+}
+
+[data-gorunum='apple'] body {
+  --baslik-yazi: -apple-system, 'SF Pro Display', 'Figtree Variable', system-ui, sans-serif;
+  --kose: 28px;
+  font-family: -apple-system, 'SF Pro Text', 'Figtree Variable', system-ui, sans-serif;
+}
+[data-gorunum='apple'] :is(h1, h2) {
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+[data-gorunum='apple'] h3 {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+/* Düğmeler */
+[data-gorunum='apple'] .dugme {
+  border: 0;
+  background: #e3e3e8;
+  font-weight: 600;
+  transition:
+    filter 0.2s,
+    scale 0.2s;
+}
+[data-gorunum='apple'] .dugme-ana {
+  background: var(--ana);
+  box-shadow: none;
+}
+[data-gorunum='apple'] .dugme-vurgu {
+  background: var(--vurgu);
+}
+[data-gorunum='apple'] .dugme:hover {
+  transform: none;
+  filter: brightness(1.08);
+}
+[data-gorunum='apple'] .dugme:active {
+  transform: none;
+  scale: 0.97;
+}
+
+/* Yüzen cam menü */
+[data-gorunum='apple'] .ust {
+  top: 0.8rem;
+  width: min(100% - 1.5rem, 1160px);
+  margin: 0.8rem auto 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--cam);
+  box-shadow: var(--cam-kenar);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+}
+[data-gorunum='apple'] .ust-ic {
+  width: auto;
+  min-height: 3.9rem;
+  padding: 0 0.6rem 0 1.5rem;
+}
+[data-gorunum='apple'] .ust nav a:not(.dugme) {
+  font-weight: 500;
+}
+[data-gorunum='apple'] .menu-dugme {
+  border: 0;
+  background: rgb(0 0 0 / 0.07);
+}
+
+/* Giriş: ortalanmış başlık, altında göl renginde büyük panel */
+[data-gorunum='apple'] .giris {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+  padding-block: clamp(3rem, 7vw, 5.5rem) 1rem;
+}
+[data-gorunum='apple'] .giris-yazi {
+  justify-items: center;
+  text-align: center;
+}
+[data-gorunum='apple'] h1 br {
+  display: none;
+}
+[data-gorunum='apple'] h1 {
+  font-size: clamp(2.9rem, 7.6vw, 6rem);
+}
+[data-gorunum='apple'] .alti-cizili {
+  padding: 0;
+  background: none;
+  color: var(--ana);
+}
+[data-gorunum='apple'] .dugmeler {
+  justify-content: center;
+}
+[data-gorunum='apple'] .grafik {
+  overflow: hidden;
+  margin: 0;
+  border: 0;
+  border-radius: 36px;
+  background: linear-gradient(168deg, var(--koyu) 8%, var(--ana) 62%, #57b6e6 118%);
+  box-shadow: none;
+}
+[data-gorunum='apple'][data-tema='tvt'] .grafik {
+  background: linear-gradient(168deg, #0b2238 5%, var(--ana) 55%, #3f79ae 120%);
+}
+[data-gorunum='apple'] .grafik-alan {
+  margin: 0;
+  border: 0;
+}
+[data-gorunum='apple'] .grafik canvas {
+  aspect-ratio: 2.25;
+}
+[data-gorunum='apple'] .eksen {
+  display: none;
+}
+[data-gorunum='apple'] .karistir {
+  position: absolute;
+  bottom: 1.3rem;
+  left: 50%;
+  min-height: 3rem;
+  margin: 0;
+  padding-inline: 1.5rem;
+  border: 0;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 0 0 1px rgb(255 255 255 / 0.22);
+  color: #fff;
+  font-weight: 600;
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+}
+[data-gorunum='apple'] .karistir:hover {
+  background: rgb(255 255 255 / 0.32);
+}
+
+/* Şerit */
+[data-gorunum='apple'] .serit {
+  width: 100%;
+  margin: 0;
+  background: none;
+  color: var(--ic-2);
+  transform: none;
+}
+[data-gorunum='apple'] .serit li {
+  font-weight: 600;
+}
+[data-gorunum='apple'] .serit li::before {
+  width: 0.4rem;
+  height: 0.4rem;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+/* Kartlar */
+[data-gorunum='apple'] :is(.is, .basari, .etkinlikler details) {
+  border: 0;
+  background: #fff;
+  box-shadow: var(--golge);
+}
+[data-gorunum='apple'] .is {
+  padding: 1.75rem;
+}
+[data-gorunum='apple'] .is svg {
+  fill: color-mix(in srgb, var(--ana) 14%, #fff);
+  stroke: var(--ana);
+}
+[data-gorunum='apple'] .tarih {
+  border: 0;
+  border-radius: 18px;
+  background: var(--ana);
+  color: #fff;
+}
+[data-gorunum='apple'] .tarih.belirsiz {
+  background: color-mix(in srgb, var(--ana) 11%, #fff);
+  color: color-mix(in srgb, var(--ana) 85%, #000);
+}
+[data-gorunum='apple'] summary::after {
+  border-color: var(--ic-2);
+  border-width: 0 2px 2px 0;
+}
+[data-gorunum='apple'] .bos {
+  border: 0;
+  background: #fff;
+}
+[data-gorunum='apple'] .derece {
+  border: 0;
+  background: color-mix(in srgb, var(--ana) 9%, #fff);
+  color: var(--ana);
+}
+[data-gorunum='apple'] .basari .derece {
+  background: color-mix(in srgb, var(--ana) 9%, #fff);
+}
+[data-gorunum='apple'] .derece strong {
+  font-weight: 700;
+}
+[data-gorunum='apple'] .derece img + strong {
+  border: 0;
+}
+[data-gorunum='apple'] :is(.ekip img, .bas-harf) {
+  border: 0;
+}
+[data-gorunum='apple'] .ekip li .bas-harf {
+  background: linear-gradient(#c9c9d0, #a3a3ad);
+  color: #fff;
+}
+
+/* Hackathon paneli */
+[data-gorunum='apple'] .hack {
+  width: min(100% - 1.5rem, 1400px);
+  margin-inline: auto;
+  border-radius: 44px;
+  background: #0b0b0d;
+}
+[data-gorunum='apple'] .adimlar li::before {
+  background: #2a2a2f;
+  color: #fff;
+}
+[data-gorunum='apple'] .adimlar li:not(:last-child)::after {
+  background: #2a2a2f;
+}
+
+/* Sorular */
+[data-gorunum='apple'] :is(.sorular, .sorular details) {
+  border-color: #d2d2d7;
+  border-width: 1px;
+}
+
+/* Katıl: göl üstünde cam kartlar */
+[data-gorunum='apple'] .katil {
+  overflow: hidden;
+  border: 0;
+  background: linear-gradient(#f5f5f7, color-mix(in srgb, #016ec4 42%, #fff));
+}
+[data-gorunum='apple'] .hesaplar li > * {
+  border: 0;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: var(--cam-kenar);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
+[data-gorunum='apple'] .hesaplar a:hover {
+  background: #fff;
+  color: var(--ic);
+}
+
+@media (max-width: 980px) {
+  [data-gorunum='apple'] .ust.acik {
+    border-radius: 30px;
+  }
+  [data-gorunum='apple'] .ust nav {
+    top: calc(100% + 0.5rem);
+    border: 0;
+    border-radius: 30px;
+    background: #fff;
+    box-shadow: var(--golge);
+  }
+}
+@media (max-width: 600px) {
+  [data-gorunum='apple'] .grafik canvas {
+    aspect-ratio: 1.05;
+  }
+  [data-gorunum='apple'] .hack {
+    border-radius: 32px;
+  }
+}
+
+/* Saydamlık istemeyenler için düz zemin */
+@media (prefers-reduced-transparency: reduce) {
+  [data-gorunum='apple'] :is(.ust, .hesaplar li > *) {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-gorunum='apple'] .karistir {
+    background: #1d1d1f;
+  }
+}

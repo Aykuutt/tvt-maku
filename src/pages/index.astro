@@ -1,0 +1,298 @@
+---
+import Sayfa from '../layouts/Sayfa.astro';
+import { site, yol, baglantilar, konular, etkinlikler, basarilar, ekip, sorular } from '../icerik';
+
+const goster = <T extends { ornek?: boolean }>(liste: T[]) =>
+  liste.filter((x) => site.ornekleriGoster || !x.ornek);
+
+const planlanan = goster(etkinlikler);
+const dereceler = goster(basarilar);
+const kisiler = goster(ekip);
+
+const gun = (t: string) => new Date(`${t}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric' });
+const ay = (t: string) => new Date(`${t}T12:00:00`).toLocaleDateString('tr-TR', { month: 'short' });
+
+const hesaplar = [
+  { ad: 'Başvuru formu', not: 'Üye olmak için', href: baglantilar.basvuruFormu },
+  { ad: 'WhatsApp', not: 'Duyuru grubu', href: baglantilar.whatsapp },
+  { ad: 'Instagram', not: 'Etkinlik fotoğrafları', href: baglantilar.instagram },
+  { ad: 'LinkedIn', not: 'Haberler ve başarılar', href: baglantilar.linkedin },
+];
+---
+
+<Sayfa>
+  <section class="giris kap">
+    <div class="giris-yazi">
+      <h1>Öğren. <br />Uygula. <br /><span class="alti-cizili">Paylaş.</span></h1>
+      <p class="buyuk">
+        Burdur Mehmet Akif Ersoy Üniversitesi'nde veriyle uğraşmak isteyenlerin topluluğu. Bölümün ne olursa olsun gel,
+        hiç kod yazmamış olsan da.
+      </p>
+      <div class="dugmeler">
+        <a class="dugme dugme-ana" href="#katil">Topluluğa katıl</a>
+        <a class="dugme" href="#etkinlikler">Etkinlikleri gör</a>
+      </div>
+    </div>
+
+    <div class="grafik" data-noktalar>
+      <div class="grafik-alan">
+        <canvas role="img" aria-label="Noktalardan oluşan tvt yazısı"></canvas>
+        <noscript><img src={yol('/tvt.png')} alt="tvt" width="472" height="221" /></noscript>
+        <span class="eksen eksen-y" aria-hidden="true">bilgi</span>
+        <span class="eksen eksen-x" aria-hidden="true">zaman</span>
+      </div>
+      <button class="karistir" type="button">Veriyi karıştır</button>
+    </div>
+  </section>
+
+  <div class="serit">
+    <ul aria-label="Çalıştığımız konular">
+      {konular.map((k) => <li>{k}</li>)}
+    </ul>
+    <ul aria-hidden="true">
+      {konular.map((k) => <li>{k}</li>)}
+    </ul>
+  </div>
+
+  <section class="kap bolum" aria-labelledby="ne-baslik">
+    <h2 id="ne-baslik">Birlikte ne yapıyoruz?</h2>
+    <div class="isler">
+      <article class="is is-1">
+        <svg viewBox="0 0 120 60" aria-hidden="true">
+          <path d="M6 52 L32 36 L56 42 L84 18 L114 8"></path>
+          <circle cx="32" cy="36" r="5"></circle><circle cx="56" cy="42" r="5"></circle><circle cx="84" cy="18" r="5"
+          ></circle>
+        </svg>
+        <h3>Atölyeler</h3>
+        <p>Python, SQL ve Power BI'ı dinleyerek değil, gerçek veriyle yaparak öğreniyoruz.</p>
+      </article>
+      <article class="is is-2">
+        <svg viewBox="0 0 120 60" aria-hidden="true">
+          <rect x="8" y="30" width="28" height="26" rx="3"></rect>
+          <rect class="dolu" x="46" y="8" width="28" height="48" rx="3"></rect>
+          <rect x="84" y="40" width="28" height="16" rx="3"></rect>
+        </svg>
+        <h3>Hackathonlar</h3>
+        <p>Takım kuruyor, hazırlanıyor ve yarışmalara MAKÜ adına birlikte gidiyoruz.</p>
+      </article>
+      <article class="is is-3">
+        <svg viewBox="0 0 120 60" aria-hidden="true">
+          <path d="M20 44 L52 16 L74 46 L104 14 M52 16 L104 14 M20 44 L74 46"></path>
+          <circle cx="20" cy="44" r="7"></circle><circle class="dolu" cx="52" cy="16" r="7"></circle><circle
+            cx="74"
+            cy="46"
+            r="7"></circle><circle cx="104" cy="14" r="7"></circle>
+        </svg>
+        <h3>Proje grupları</h3>
+        <p>Küçük ekiplerle bir soru seçiyor, dönem sonunda cevabını herkese anlatıyoruz.</p>
+      </article>
+      <article class="is is-4">
+        <svg viewBox="0 0 120 60" aria-hidden="true">
+          <circle cx="46" cy="30" r="24"></circle><circle cx="74" cy="30" r="24"></circle>
+          <path class="dolu" d="M60 10.5 a24 24 0 0 1 0 39 a24 24 0 0 1 0 -39z"></path>
+        </svg>
+        <h3>Sohbetler</h3>
+        <p>Veriyle çalışan insanları çağırıyor, işin aslını onlardan dinliyoruz.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="kap bolum iki-sutun" id="etkinlikler" aria-labelledby="etkinlik-baslik">
+    <div class="sutun-baslik">
+      <h2 id="etkinlik-baslik">Planlanan etkinlikler</h2>
+      <p>Tarihler kesinleşince burada ve duyuru grubunda paylaşıyoruz.</p>
+    </div>
+    {
+      planlanan.length > 0 ? (
+        <div class="etkinlikler">
+          {planlanan.map((e, i) => (
+            <details name="etkinlik" open={i === 0}>
+              <summary>
+                <span class:list={['tarih', { belirsiz: !e.tarih }]}>
+                  {e.tarih ? (
+                    <>
+                      <b>{gun(e.tarih)}</b> {ay(e.tarih)}
+                    </>
+                  ) : (
+                    'Yakında'
+                  )}
+                </span>
+                <span class="etkinlik-ad">
+                  {e.baslik}
+                  <small>
+                    {e.tur}
+                    {e.ornek && <i class="ornek">örnek</i>}
+                  </small>
+                </span>
+              </summary>
+              <div class="etkinlik-detay">
+                <p>{e.aciklama}</p>
+                <dl>
+                  <div>
+                    <dt>Yer</dt>
+                    <dd>{e.yer || 'Duyurulacak'}</dd>
+                  </div>
+                  <div>
+                    <dt>Saat</dt>
+                    <dd>{e.saat || 'Duyurulacak'}</dd>
+                  </div>
+                </dl>
+                {e.kayit && (
+                  <a class="dugme dugme-ana dugme-kucuk" href={e.kayit}>
+                    Kayıt ol
+                  </a>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      ) : (
+        <p class="bos">Yeni dönemin programını hazırlıyoruz. Duyuru grubuna katılırsan ilk sen öğrenirsin.</p>
+      )
+    }
+  </section>
+
+  <section class="hack" id="hackathonlar" aria-labelledby="hack-baslik">
+    <div class="kap hack-ic">
+      <div>
+        <h2 id="hack-baslik">Takımın yoksa takımını biz kurarız.</h2>
+        <p class="buyuk">
+          Hackathona tek başına gitmek zor. Biz ilan çıktığı gün ekip topluyor, yarışmaya kadar birlikte çalışıyoruz.
+        </p>
+        <a class="dugme dugme-vurgu" href="#katil">Takıma gir</a>
+      </div>
+      <ol class="adimlar">
+        <li><h3>Ekip kur</h3><p>Kod yazan, tasarlayan ve sunan kişileri aynı masaya getiriyoruz.</p></li>
+        <li><h3>Hazırlan</h3><p>Eski yarışma sorularını çözüyor, sunum provası yapıyoruz.</p></li>
+        <li><h3>Yarış</h3><p>Yola birlikte çıkıyoruz. Dönünce neyi iyi yaptığımızı konuşuyoruz.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="kap bolum" id="basarilar" aria-labelledby="basari-baslik">
+    <div class="sutun-baslik yatay">
+      <h2 id="basari-baslik">Başarılarımız</h2>
+      <p>Katıldığımız yarışmalar, aldığımız dereceler ve arkasındaki takımlar.</p>
+    </div>
+    {
+      dereceler.length > 0 ? (
+        <div class="basarilar">
+          {dereceler.map((b) => (
+            <article class="basari">
+              <div class="derece">
+                {b.foto && <img src={yol(b.foto)} alt={`${b.takim} takımı, ${b.yarisma}`} loading="lazy" />}
+                <strong class:list={{ uzun: b.derece.length > 3 }}>{b.derece}</strong>
+              </div>
+              <div class="basari-yazi">
+                <h3>{b.yarisma}</h3>
+                <p class="takim">
+                  {b.takim}
+                  {b.ornek && <i class="ornek">örnek</i>}
+                </p>
+                <p>{b.uyeler.join(', ')}</p>
+                <time>{b.tarih}</time>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p class="bos">İlk derecemiz burada duracak. O takımda sen de olabilirsin.</p>
+      )
+    }
+  </section>
+
+  <section class="kap bolum" id="ekip" aria-labelledby="ekip-baslik">
+    <div class="sutun-baslik yatay">
+      <h2 id="ekip-baslik">Ekibimiz</h2>
+      <p>Aklına takılanı çekinmeden sorabileceğin insanlar.</p>
+    </div>
+    {
+      kisiler.length > 0 ? (
+        <ul class="ekip">
+          {kisiler.map((k) => (
+            <li>
+              {k.foto ? (
+                <img src={yol(k.foto)} alt="" loading="lazy" />
+              ) : (
+                <span class="bas-harf" aria-hidden="true">
+                  {k.ad
+                    .split(' ')
+                    .map((p) => p[0])
+                    .slice(0, 2)
+                    .join('')}
+                </span>
+              )}
+              <div>
+                <h3>{k.linkedin ? <a href={k.linkedin}>{k.ad}</a> : k.ad}</h3>
+                <p>
+                  {k.gorev}
+                  {k.ornek && <i class="ornek">örnek</i>}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="bos">Ekibimiz kuruluyor.</p>
+      )
+    }
+  </section>
+
+  <section class="kap bolum iki-sutun" id="sorular" aria-labelledby="soru-baslik">
+    <div class="sutun-baslik">
+      <h2 id="soru-baslik">Gelmeden önce merak ettiklerin</h2>
+    </div>
+    <div class="sorular">
+      {
+        sorular.map((s) => (
+          <details>
+            <summary>{s.soru}</summary>
+            <p>{s.cevap}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="katil" id="katil" aria-labelledby="katil-baslik">
+    <div class="kap katil-ic">
+      <div>
+        <h2 id="katil-baslik">İlk ekipte yerini al.</h2>
+        <p class="buyuk">
+          Topluluk yeni kuruluyor. Şimdi gelirsen hangi atölyenin açılacağına, hangi yarışmaya gidileceğine birlikte karar
+          veririz.
+        </p>
+      </div>
+      <ul class="hesaplar">
+        {
+          hesaplar.map((h) => (
+            <li>
+              {h.href ? (
+                <a href={h.href}>
+                  <b>{h.ad}</b>
+                  <span>{h.not}</span>
+                </a>
+              ) : (
+                <div class="pasif">
+                  <b>{h.ad}</b>
+                  <span>Yakında</span>
+                </div>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <svg class="dalga" viewBox="0 0 1440 170" preserveAspectRatio="none" aria-hidden="true">
+      <path class="d1" d="M0 70 C240 20 420 110 720 74 S1200 10 1440 62 V170 H0Z"></path>
+      <path class="d2" d="M0 110 C300 64 500 146 800 108 S1240 64 1440 104 V170 H0Z"></path>
+      <path class="d3" d="M0 142 C260 116 560 166 860 138 S1260 116 1440 138 V170 H0Z"></path>
+    </svg>
+  </section>
+</Sayfa>
+
+<script>
+  import { noktalariBaslat } from '../scripts/noktalar';
+  const kutu = document.querySelector<HTMLElement>('[data-noktalar]');
+  if (kutu) noktalariBaslat(kutu);
+</script>

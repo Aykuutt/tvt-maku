@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource-variable/gabarito": "^6.0.1",
+    "astro": "^7.5.8"
+  },
+  "name": "tvt-maku-site",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "TVT MAKU topluluk sitesi",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "private": true
+}

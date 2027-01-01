@@ -1,0 +1,142 @@
+---
+import '@fontsource-variable/gabarito';
+import '@fontsource-variable/figtree';
+import '../styles/site.css';
+import '../styles/apple.css';
+import { site, tvt, yol } from '../icerik';
+
+interface Props {
+  baslik?: string;
+  aciklama?: string;
+}
+const { baslik = `${site.ad} | Burdur'un veri topluluğu`, aciklama = site.aciklama } = Astro.props;
+const onizleme = site.secimKutusu;
+
+const menu = [
+  { ad: 'Etkinlikler', href: yol('/#etkinlikler') },
+  { ad: 'Hackathonlar', href: yol('/#hackathonlar') },
+  { ad: 'Başarılar', href: yol('/#basarilar') },
+  { ad: 'Ekip', href: yol('/#ekip') },
+  { ad: 'Sorular', href: yol('/#sorular') },
+];
+---
+
+<!doctype html>
+<html lang="tr" data-tema={site.tema} data-gorunum={site.gorunum}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{baslik}</title>
+    <meta name="description" content={aciklama} />
+    <meta property="og:title" content={baslik} />
+    <meta property="og:description" content={aciklama} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    {site.ornekleriGoster && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/png" href={yol('/favicon.png')} />
+    {
+      onizleme && (
+        <script is:inline>
+          {
+            /* Seçim kutusu açıkken adresten de seçilebilir: ?tema=maku&gorunum=apple */
+          }
+          for (const ad of ['tema', 'gorunum']) {
+            const deger = new URLSearchParams(location.search).get(ad) || sessionStorage.getItem(ad);
+            if (deger) {
+              document.documentElement.dataset[ad] = deger;
+              sessionStorage.setItem(ad, deger);
+            }
+          }
+        </script>
+      )
+    }
+  </head>
+  <body>
+    <a class="atla" href="#icerik">İçeriğe geç</a>
+
+    <header class="ust">
+      <div class="ust-ic">
+        <a class="marka" href={yol('/')} aria-label="TVT MAKÜ ana sayfa">
+          <img src={yol('/tvt.png')} alt="" width="472" height="221" />
+          <span>MAKÜ</span>
+        </a>
+        <button class="menu-dugme" type="button" aria-expanded="false" aria-controls="menu">Menü</button>
+        <nav id="menu" aria-label="Ana menü">
+          {menu.map((m) => <a href={m.href}>{m.ad}</a>)}
+          <a class="dugme dugme-ana dugme-kucuk" href={yol('/#katil')}>Topluluğa katıl</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="icerik">
+      <slot />
+    </main>
+
+    <footer class="alt">
+      <div class="kap alt-ic">
+        <img src={yol('/logo.png')} alt="Türkiye Veri Topluluğu, Burdur Mehmet Akif Ersoy Üniversitesi logosu" width="808" height="808" loading="lazy" />
+        <p>
+          TVT MAKÜ, Türkiye Veri Topluluğu'nun Burdur Mehmet Akif Ersoy Üniversitesi'ndeki öğrenci ekibidir.
+        </p>
+        <ul aria-label="Türkiye Veri Topluluğu bağlantıları">
+          <li><a href={tvt.site}>Türkiye Veri Topluluğu</a></li>
+          <li><a href={tvt.instagram}>TVT Instagram</a></li>
+          <li><a href={tvt.linkedin}>TVT LinkedIn</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    {
+      onizleme && (
+        <div class="secici" aria-label="Tasarım önizleme seçici">
+          <div>
+            <span>Renk</span>
+            <button type="button" data-ad="tema" data-deger="tvt">TVT</button>
+            <button type="button" data-ad="tema" data-deger="maku">MAKÜ</button>
+            <button type="button" data-ad="tema" data-deger="karisik">Karışık</button>
+          </div>
+          <div>
+            <span>Görünüm</span>
+            <button type="button" data-ad="gorunum" data-deger="renkli">Renkli</button>
+            <button type="button" data-ad="gorunum" data-deger="apple">Apple</button>
+          </div>
+        </div>
+      )
+    }
+
+    <script>
+      const dugme = document.querySelector<HTMLButtonElement>('.menu-dugme')!;
+      const ust = document.querySelector('.ust')!;
+      const kapat = () => {
+        ust.classList.remove('acik');
+        dugme.setAttribute('aria-expanded', 'false');
+      };
+      dugme.addEventListener('click', () => {
+        const acik = ust.classList.toggle('acik');
+        dugme.setAttribute('aria-expanded', String(acik));
+      });
+      document.querySelectorAll('#menu a').forEach((a) => a.addEventListener('click', kapat));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && ust.classList.contains('acik')) {
+          kapat();
+          dugme.focus();
+        }
+      });
+
+      const kok = document.documentElement;
+      const secenekler = document.querySelectorAll<HTMLButtonElement>('.secici button');
+      const isaretle = () =>
+        secenekler.forEach((b) =>
+          b.setAttribute('aria-pressed', String(kok.dataset[b.dataset.ad!] === b.dataset.deger)),
+        );
+      secenekler.forEach((b) =>
+        b.addEventListener('click', () => {
+          kok.dataset[b.dataset.ad!] = b.dataset.deger;
+          sessionStorage.setItem(b.dataset.ad!, b.dataset.deger!);
+          isaretle();
+        }),
+      );
+      isaretle();
+    </script>
+  </body>
+</html>
