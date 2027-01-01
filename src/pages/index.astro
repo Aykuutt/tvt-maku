@@ -1,6 +1,6 @@
 ---
 import Sayfa from '../layouts/Sayfa.astro';
-import { site, yol, baglantilar, konular, etkinlikler, basarilar, ekip, sorular } from '../icerik';
+import { site, yol, baglantilar, konular, etkinlikler, basarilar, ekip, sponsorlar, sorular } from '../icerik';
 
 const goster = <T extends { ornek?: boolean }>(liste: T[]) =>
   liste.filter((x) => site.ornekleriGoster || !x.ornek);
@@ -8,6 +8,7 @@ const goster = <T extends { ornek?: boolean }>(liste: T[]) =>
 const planlanan = goster(etkinlikler);
 const dereceler = goster(basarilar);
 const kisiler = goster(ekip);
+const destekciler = goster(sponsorlar);
 
 const gun = (t: string) => new Date(`${t}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric' });
 const ay = (t: string) => new Date(`${t}T12:00:00`).toLocaleDateString('tr-TR', { month: 'short' });
@@ -236,6 +237,52 @@ const hesaplar = [
         <p class="bos">Ekibimiz kuruluyor.</p>
       )
     }
+  </section>
+
+  <section class="kap bolum" id="sponsorlar" aria-labelledby="sponsor-baslik">
+    <div class="sutun-baslik yatay">
+      <h2 id="sponsor-baslik">{destekciler.length > 0 ? 'Sponsorlarımız' : 'İlk sponsorumuz olun'}</h2>
+      <p>
+        {
+          destekciler.length > 0
+            ? 'Atölyelerimizi ve hackathon yolculuklarımızı mümkün kılan kurumlar.'
+            : 'Atölyelerimize ve hackathon yolculuklarımıza destek olacak kurumlar arıyoruz.'
+        }
+      </p>
+    </div>
+    <div class="sponsorlar">
+      {
+        destekciler.length > 0 && (
+          <ul class="sponsor-duvar">
+            {destekciler.map((s) => {
+              const icerik = s.logo ? <img src={yol(s.logo)} alt={s.ad} loading="lazy" /> : <b>{s.ad}</b>;
+              return (
+                <li>
+                  {s.site ? <a href={s.site}>{icerik}</a> : icerik}
+                  {s.ornek && <i class="ornek">örnek</i>}
+                </li>
+              );
+            })}
+          </ul>
+        )
+      }
+      <div class="sponsor-cagri">
+        <h3>Öğrencilerin yanında yer alın.</h3>
+        <p>
+          Salon, ulaşım, ödül ya da eğitmen desteği verebilirsiniz. Desteğiniz, üniversitenin onayıyla topluluğun
+          etkinliklerinde kullanılır.
+        </p>
+        {
+          baglantilar.sponsorEposta ? (
+            <a class="dugme dugme-ana" href={`mailto:${baglantilar.sponsorEposta}?subject=TVT MAKÜ sponsorluk`}>
+              Sponsor olun
+            </a>
+          ) : (
+            <p class="sponsor-yakinda">İletişim adresi yakında</p>
+          )
+        }
+      </div>
+    </div>
   </section>
 
   <section class="kap bolum iki-sutun" id="sorular" aria-labelledby="soru-baslik">

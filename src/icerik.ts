@@ -32,6 +32,8 @@ export const baglantilar = {
   instagram: '',
   linkedin: '',
   whatsapp: '',
+  /** Sponsorların yazacağı e-posta, örnek: 'ad@ornek.com' */
+  sponsorEposta: '',
 };
 
 /* Türkiye Veri Topluluğu'nun kendi adresleri */
@@ -163,6 +165,23 @@ export const ekip: Kisi[] = [
   { ad: 'Ad Soyad', gorev: 'Sayman', ornek: true },
   { ad: 'Ad Soyad', gorev: 'Yönetim kurulu üyesi', ornek: true },
   { ad: 'Ad Soyad', gorev: 'Akademik danışman', ornek: true },
+];
+
+/* ---------- SPONSORLAR ----------
+   logo: logoyu public/sponsorlar klasörüne koy, '/sponsorlar/ad.png' yaz
+   Okul kuralı: sponsorla görüşmeden önce SKS'ye yazılı başvuru gerekiyor.
+   Onay çıkmadan buraya sponsor ekleme.                                  */
+export type Sponsor = {
+  ad: string;
+  logo?: string;
+  site?: string;
+  ornek?: boolean;
+};
+
+export const sponsorlar: Sponsor[] = [
+  { ad: 'Sponsor adı', ornek: true },
+  { ad: 'Sponsor adı', ornek: true },
+  { ad: 'Sponsor adı', ornek: true },
 ];
 
 /* ---------- SIK SORULANLAR ---------- */

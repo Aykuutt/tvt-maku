@@ -219,6 +219,17 @@
   color: #fff;
 }
 
+[data-gorunum='apple'] .sponsorlar {
+  border: 0;
+  box-shadow: var(--golge);
+}
+[data-gorunum='apple'] .sponsor-duvar {
+  background: #e3e3e8;
+}
+[data-gorunum='apple'] .sponsor-cagri {
+  background: color-mix(in srgb, var(--ana) 9%, #fff);
+}
+
 /* Hackathon paneli */
 [data-gorunum='apple'] .hack {
   width: min(100% - 1.5rem, 1400px);
