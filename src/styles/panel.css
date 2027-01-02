@@ -1325,6 +1325,12 @@ button.bilgi:hover .metin b {
   .hk-ust {
     gap: 1.2rem;
   }
+  .hk-yazi :is(h1, h2) {
+    font-size: 2.2rem;
+  }
+  .hk-tarih {
+    font-size: 1.8rem;
+  }
   .hk-son {
     padding: 0.5rem 0.8rem;
     font-size: 1rem;

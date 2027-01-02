@@ -996,6 +996,19 @@ details[open] > summary::after {
   }
 }
 
+/* Telefonda her şey biraz daha küçük: bütün ölçüler rem olduğu için yazı, düğme ve boşluklar birlikte küçülür */
+@media (max-width: 600px) {
+  html {
+    font-size: 87.5%;
+  }
+  /* 16 pikselden küçük kutuya dokununca iPhone sayfayı büyütüyor */
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
