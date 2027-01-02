@@ -1,0 +1,21 @@
+---
+/* Üye paneli: içeriğini scripts/panel.ts çizer. */
+import Sayfa from '../layouts/Sayfa.astro';
+import UyeKart from '../components/UyeKart.astro';
+import '../styles/hesap.css';
+import '../styles/panel.css';
+---
+
+<Sayfa baslik="Panel | TVT MAKÜ" aciklama="TVT MAKÜ üye paneli.">
+  <section class="kap hesap panel">
+    <div id="panel" aria-busy="true"><p class="yukleniyor">Panelin hazırlanıyor.</p></div>
+    <noscript><p>Panel için tarayıcında JavaScript açık olmalı.</p></noscript>
+    <dialog class="pencere hesap-pencere" aria-labelledby="pencere-baslik"></dialog>
+    <p class="haber" role="status"></p>
+  </section>
+  <template id="kart-sablon"><UyeKart /></template>
+</Sayfa>
+
+<script>
+  import '../scripts/panel';
+</script>

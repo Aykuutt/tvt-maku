@@ -6,3 +6,7 @@ dist/
 # Yalnızca bu bilgisayarda kalanlar
 .claude/
 tasarim-secenekleri/
+
+# Firebase deneme ortamının günlükleri
+*-debug.log
+.firebase/

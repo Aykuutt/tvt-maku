@@ -3,7 +3,7 @@ import '@fontsource-variable/gabarito';
 import '@fontsource-variable/figtree';
 import '../styles/site.css';
 import '../styles/apple.css';
-import { site, tvt, yol } from '../icerik';
+import { kvkk, site, tvt, yol } from '../icerik';
 
 interface Props {
   baslik?: string;
@@ -13,8 +13,7 @@ const { baslik = `${site.ad} | Burdur'un veri topluluğu`, aciklama = site.acikl
 const onizleme = site.secimKutusu;
 
 const menu = [
-  { ad: 'Etkinlikler', href: yol('/#etkinlikler') },
-  { ad: 'Hackathonlar', href: yol('/#hackathonlar') },
+  { ad: 'Hackathon', href: yol('/hackathon') },
   { ad: 'Başarılar', href: yol('/#basarilar') },
   { ad: 'Ekip', href: yol('/#ekip') },
   { ad: 'Sponsorlar', href: yol('/#sponsorlar') },
@@ -33,7 +32,7 @@ const menu = [
     <meta property="og:description" content={aciklama} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="tr_TR" />
-    {site.ornekleriGoster && <meta name="robots" content="noindex" />}
+    {!kvkk.eposta && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/png" href={yol('/favicon.png')} />
     {
       onizleme && (
@@ -64,7 +63,8 @@ const menu = [
         <button class="menu-dugme" type="button" aria-expanded="false" aria-controls="menu">Menü</button>
         <nav id="menu" aria-label="Ana menü">
           {menu.map((m) => <a href={m.href}>{m.ad}</a>)}
-          <a class="dugme dugme-ana dugme-kucuk" href={yol('/#katil')}>Topluluğa katıl</a>
+          <a href={yol('/giris')}>Üye girişi</a>
+          <a class="dugme dugme-ana dugme-kucuk" href={yol('/kayit')}>Topluluğa katıl</a>
         </nav>
       </div>
     </header>
@@ -83,6 +83,7 @@ const menu = [
           <li><a href={tvt.site}>Türkiye Veri Topluluğu</a></li>
           <li><a href={tvt.instagram}>TVT Instagram</a></li>
           <li><a href={tvt.linkedin}>TVT LinkedIn</a></li>
+          <li><a href={yol('/aydinlatma')}>Aydınlatma metni</a></li>
         </ul>
       </div>
     </footer>

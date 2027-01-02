@@ -1,0 +1,200 @@
+---
+/* Giriş ve şifre yenileme. E-postadaki bağlantılar da (?mode=...&oobCode=...) bu sayfada açılabilir. */
+import Sayfa from '../layouts/Sayfa.astro';
+import { yol } from '../icerik';
+import '../styles/hesap.css';
+---
+
+<Sayfa baslik="Giriş yap | TVT MAKÜ" aciklama="TVT MAKÜ üye girişi.">
+  <section class="kap hesap giris-kutu">
+    <form data-adim="giris">
+      <h1 tabindex="-1">Tekrar <span>merhaba.</span></h1>
+      <label class="alan">
+        E-posta
+        <input id="eposta" type="email" autocomplete="email" maxlength="120" required />
+      </label>
+      <label class="alan">
+        Şifre
+        <span class="sifre">
+          <input id="sifre" type="password" autocomplete="current-password" required />
+          <button type="button" aria-pressed="false">Göster</button>
+        </span>
+      </label>
+      <p class="hata" role="alert"></p>
+      <div class="dugmeler">
+        <button class="dugme dugme-ana" type="submit">Giriş yap</button>
+        <button class="baglanti" type="button" data-git="unuttum">Şifremi unuttum</button>
+      </div>
+      <p>Hesabın yok mu? <a href={yol('/kayit')}>Kayıt ol</a></p>
+    </form>
+
+    <form data-adim="unuttum" hidden>
+      <h1 tabindex="-1">Şifreni <span>yenile.</span></h1>
+      <p class="buyuk">Kayıt olduğun e-postayı yaz, sana yeni şifre belirleme bağlantısı gönderelim.</p>
+      <label class="alan">
+        E-posta
+        <input id="yenile-eposta" type="email" autocomplete="email" maxlength="120" required />
+      </label>
+      <p class="hata" role="alert"></p>
+      <div class="dugmeler">
+        <button class="dugme dugme-ana" type="submit">Bağlantı gönder</button>
+        <button class="dugme" type="button" data-git="giris">Geri</button>
+      </div>
+    </form>
+
+    <div data-adim="gonderildi" hidden>
+      <h1 tabindex="-1">E-postana <span>bak.</span></h1>
+      <p class="buyuk">
+        <b id="gonderilen"></b> adresiyle açılmış bir hesap varsa birkaç dakika içinde bağlantı gelir. Gereksiz kutusuna da
+        bak.
+      </p>
+      <div class="dugmeler">
+        <button class="dugme dugme-ana" type="button" data-git="giris">Girişe dön</button>
+      </div>
+    </div>
+
+    <form data-adim="yeni" hidden>
+      <h1 tabindex="-1">Yeni şifreni <span>belirle.</span></h1>
+      <label class="alan">
+        Yeni şifre
+        <span class="sifre">
+          <input id="yeni" type="password" autocomplete="new-password" minlength="8" required />
+          <button type="button" aria-pressed="false">Göster</button>
+        </span>
+        <small>En az 8 karakter.</small>
+      </label>
+      <label class="alan">
+        Yeni şifre, bir daha
+        <span class="sifre">
+          <input id="yeni-tekrar" type="password" autocomplete="new-password" required />
+          <button type="button" aria-pressed="false">Göster</button>
+        </span>
+      </label>
+      <p class="hata" role="alert"></p>
+      <div class="dugmeler"><button class="dugme dugme-ana" type="submit">Şifremi değiştir</button></div>
+    </form>
+
+    <div data-adim="dogrulandi" hidden>
+      <h1 tabindex="-1">E-postan <span>doğrulandı.</span></h1>
+      <p class="buyuk">Başvurun yönetime düştü. Onaylanınca panelin açılır.</p>
+      <div class="dugmeler"><a class="dugme dugme-ana" href={yol('/panel')}>Panele git</a></div>
+    </div>
+
+    <div data-adim="bozuk" hidden>
+      <h1 tabindex="-1">Bağlantı <span>geçersiz.</span></h1>
+      <p class="buyuk" id="bozuk-neden"></p>
+      <div class="dugmeler">
+        <button class="dugme dugme-ana" type="button" data-git="unuttum">Yeni şifre bağlantısı iste</button>
+        <button class="dugme" type="button" data-git="giris">Giriş yap</button>
+      </div>
+    </div>
+
+    <div data-adim="degisti" hidden>
+      <h1 tabindex="-1">Şifren <span>değişti.</span></h1>
+      <p class="buyuk">Artık yeni şifrenle girebilirsin.</p>
+      <div class="dugmeler"><button class="dugme dugme-ana" type="button" data-git="giris">Giriş yap</button></div>
+    </div>
+  </section>
+</Sayfa>
+
+<script>
+  import {
+    applyActionCode,
+    confirmPasswordReset,
+    onAuthStateChanged,
+    sendPasswordResetEmail,
+    signInWithEmailAndPassword,
+    verifyPasswordResetCode,
+  } from 'firebase/auth';
+  import { yol } from '../icerik';
+  import { git } from '../scripts/adim';
+  import { auth, donus, hataYaz } from '../scripts/fb';
+
+  const bul = <T extends Element>(s: string) => document.querySelector<T>(s)!;
+  const kutu = (id: string) => bul<HTMLInputElement>(`#${id}`);
+  const form = (ad: string) => bul<HTMLFormElement>(`form[data-adim="${ad}"]`);
+  const gonderince = (ad: string, is: () => Promise<unknown>) =>
+    form(ad).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dugme = form(ad).querySelector<HTMLButtonElement>('[type="submit"]')!;
+      const hata = form(ad).querySelector('.hata')!;
+      hata.textContent = '';
+      dugme.disabled = true;
+      try {
+        await is();
+      } catch (h) {
+        hata.textContent = hataYaz(h);
+      }
+      dugme.disabled = false;
+    });
+
+  const adres = new URLSearchParams(location.search);
+  const is = adres.get('mode');
+  const kod = adres.get('oobCode') ?? '';
+
+  /* Girişi yapılmışsa doğrudan panele; şifre değiştirmeye ya da e-postadan gelmediyse */
+  let panele = !kod && location.hash !== '#unuttum';
+  onAuthStateChanged(auth, (u) => {
+    if (!u) return;
+    if (panele) return location.replace(yol('/panel'));
+    kutu('yenile-eposta').value ||= u.email ?? '';
+  });
+
+  gonderince('giris', async () => {
+    panele = true;
+    await signInWithEmailAndPassword(auth, kutu('eposta').value.trim(), kutu('sifre').value);
+    location.assign(yol('/panel'));
+  });
+  gonderince('unuttum', async () => {
+    const eposta = kutu('yenile-eposta').value.trim();
+    await sendPasswordResetEmail(auth, eposta, donus()).catch((e) => {
+      /* Kimin üye olduğu anlaşılmasın */
+      if (e.code !== 'auth/user-not-found') throw e;
+    });
+    bul('#gonderilen').textContent = eposta;
+    git('gonderildi');
+  });
+  gonderince('yeni', async () => {
+    await confirmPasswordReset(auth, kod, kutu('yeni').value);
+    history.replaceState(null, '', location.pathname);
+    git('degisti');
+  });
+
+  /* Giriş ekranında yazılan e-posta yenileme ekranına taşınsın */
+  bul('form [data-git="unuttum"]').addEventListener('click', () => (kutu('yenile-eposta').value ||= kutu('eposta').value));
+
+  const esles = () =>
+    kutu('yeni-tekrar').setCustomValidity(
+      kutu('yeni').value === kutu('yeni-tekrar').value ? '' : 'İki şifre aynı değil. Tekrar yaz.',
+    );
+  form('yeni').addEventListener('input', esles);
+
+  const baglantiyiAc = async () => {
+    try {
+      if (is === 'resetPassword') {
+        await verifyPasswordResetCode(auth, kod);
+        git('yeni');
+      } else {
+        await applyActionCode(auth, kod);
+        history.replaceState(null, '', location.pathname);
+        git('dogrulandi');
+      }
+    } catch (e) {
+      bul('#bozuk-neden').textContent = hataYaz(e);
+      git('bozuk');
+    }
+  };
+  if (kod) baglantiyiAc();
+  else if (location.hash === '#unuttum') git('unuttum');
+</script>
+
+<style>
+  .giris-kutu {
+    max-width: 31rem;
+    min-height: 38rem;
+  }
+  .dugmeler {
+    align-items: center;
+    justify-content: flex-start;
+  }
+</style>

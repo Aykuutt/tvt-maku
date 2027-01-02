@@ -1,0 +1,286 @@
+rules_version = '2';
+
+// TVT MAKÜ yetki kuralları. Panelde bir düğmeyi gizlemek koruma sayılmaz, asıl koruma burasıdır.
+// Değiştirince önce `npm run kural-dene`, sonra `firebase deploy --only firestore:rules`.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // ---------- kim ----------
+    function belge(yol, id) { return /databases/$(db)/documents/$(yol)/$(id); }
+    function kimlik() { return request.auth.uid; }
+    function ben() { return get(belge('uyeler', kimlik())).data; }
+    function dogrulanmis() { return request.auth != null && request.auth.token.email_verified == true; }
+    function uyeyim() { return dogrulanmis() && ben().onayli == true; }
+    function baskanim() { return uyeyim() && ben().rol == 'baskan'; }
+    function yonetim() { return uyeyim() && ben().rol in ['baskan', 'yardimci']; }
+    function yoklamaci() { return uyeyim() && ben().rol in ['baskan', 'yardimci', 'lider']; }
+    function liderim(ekip) { return uyeyim() && ben().rol == 'lider' && ben().ekip == ekip; }
+
+    // ---------- biçim ----------
+    function yazi(s, enAz, enCok) { return s is string && s.size() >= enAz && s.size() <= enCok; }
+    function gun(s) { return s is string && s.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$'); }
+    function saat(s) { return s is string && s.matches('^[0-2][0-9]:[0-5][0-9]$'); }
+    function meet(s) { return s is string && (s == '' || s.matches('^https://meet[.]google[.]com/[a-z]{3}-[a-z]{4}-[a-z]{3}$')); }
+    function baglanti(s) { return s is string && s.size() <= 300 && (s == '' || s.matches('^https://[^ ]+$')); }
+    function formu(s) { return s is string && s.size() <= 300 && (s == '' || s.matches('^https://(docs[.]google[.]com/forms/|forms[.]gle/)[^ ]+$')); }
+    function yeni() { return request.resource.data; }
+    function eski() { return resource.data; }
+    function degisen() { return yeni().diff(eski()).affectedKeys(); }
+
+    // ---------- üyeler ----------
+    function kisiBilgisi(d) {
+      return yazi(d.ad, 2, 60) && yazi(d.bolum, 2, 60)
+        && d.sinif in ['Hazırlık', '1', '2', '3', '4', 'Lisansüstü'];
+    }
+
+    match /uyeler/{uid} {
+      allow get: if request.auth != null && kimlik() == uid;
+      allow read: if yonetim() || (eski().onayli == true && liderim(eski().ekip));
+
+      // Herkes kendini yalnızca onay bekleyen üye olarak ekleyebilir.
+      allow create: if request.auth != null && kimlik() == uid
+        && yeni().keys().hasOnly(['ad', 'bolum', 'sinif', 'ekip', 'rol', 'onayli', 'dogrulandi', 'tarih', 'riza'])
+        && kisiBilgisi(yeni()) && yazi(yeni().ekip, 1, 40)
+        && yeni().rol == 'uye' && yeni().onayli == false
+        && (yeni().dogrulandi == false || (yeni().dogrulandi == true && dogrulanmis()))
+        && yeni().tarih == request.time && yeni().riza == request.time;
+
+      allow update: if kendiBilgisi() || bildirimeBakti() || dogruladi() || onayladi() || ekipVerdi() || rolVerdi() || devraldi() || devretti();
+      function kendiBilgisi() {
+        return dogrulanmis() && kimlik() == uid && degisen().hasOnly(['ad', 'bolum', 'sinif']) && kisiBilgisi(yeni());
+      }
+      function bildirimeBakti() {
+        return dogrulanmis() && kimlik() == uid && degisen().hasOnly(['okundu']) && yeni().okundu == request.time;
+      }
+      function dogruladi() {
+        return dogrulanmis() && kimlik() == uid && degisen().hasOnly(['dogrulandi']) && yeni().dogrulandi == true;
+      }
+      function onayladi() {
+        return yonetim() && degisen().hasOnly(['onayli']) && eski().dogrulandi == true && yeni().onayli == true;
+      }
+      // Başkan yardımcısı yalnızca düz üyelerin ekibini değiştirir, yetki veremez.
+      function ekipVerdi() {
+        return yonetim() && eski().onayli == true && degisen().hasOnly(['ekip']) && yazi(yeni().ekip, 1, 40)
+          && (eski().rol == 'uye' || baskanim());
+      }
+      function rolVerdi() {
+        return baskanim() && kimlik() != uid && eski().onayli == true && degisen().hasOnly(['rol', 'ekip'])
+          && yazi(yeni().ekip, 1, 40) && yeni().rol in ['uye', 'lider', 'yardimci'];
+      }
+      // Başkanlık devri iki belgeyi birlikte değiştirir; topluluk başkansız ya da iki başkanlı kalmaz.
+      function devraldi() {
+        return baskanim() && kimlik() != uid && eski().onayli == true && degisen().hasOnly(['rol']) && yeni().rol == 'baskan'
+          && getAfter(belge('uyeler', kimlik())).data.rol == 'uye'
+          && getAfter(belge('uyeler', kimlik())).data.devir == uid;
+      }
+      function devretti() {
+        return baskanim() && kimlik() == uid && degisen().hasOnly(['rol', 'devir']) && yeni().rol == 'uye'
+          && yeni().devir is string && yeni().devir != uid
+          && getAfter(belge('uyeler', yeni().devir)).data.rol == 'baskan';
+      }
+
+      allow delete: if (request.auth != null && kimlik() == uid && eski().rol != 'baskan')
+        || (yonetim() && eski().onayli == false)
+        || (baskanim() && eski().rol != 'baskan');
+    }
+
+    // Üyelerin de gördüğü ekip özeti: lider adı ve üye sayısı
+    match /topluluk/{id} {
+      allow read: if uyeyim();
+      allow write: if yonetim() && id == 'ekipler';
+    }
+
+    // ---------- etkinlikler ----------
+    function etkinlikAlanlari() {
+      return ['tur', 'ad', 'aciklama', 'tarih', 'saat', 'yer', 'kontenjan', 'online', 'meet', 'odul', 'takim', 'sonBasvuru', 'baglanti', 'program', 'altBaslik', 'bitis', 'kosullar', 'kapak', 'ust', 'form'];
+    }
+    function etkinlikTamam(d) {
+      return d.keys().hasAll(etkinlikAlanlari())
+        && d.tur in ['Buluşma', 'Atölye', 'Seminer', 'Hackathon', 'Gezi']
+        && yazi(d.ad, 2, 80) && yazi(d.aciklama, 0, 1500) && gun(d.tarih) && saat(d.saat) && yazi(d.yer, 0, 80)
+        && d.kontenjan is int && d.kontenjan >= 0 && d.kontenjan <= 1000
+        && d.online is bool && meet(d.meet)
+        && yazi(d.altBaslik, 0, 120) && (d.bitis == '' || (gun(d.bitis) && d.bitis >= d.tarih)) && yazi(d.kosullar, 0, 2000)
+        && yazi(d.kapak, 0, 45000) && (d.kapak == '' || d.kapak.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
+        && yazi(d.ust, 0, 40) && (d.ust == '' || d.tur != 'Hackathon')
+        && formu(d.form) && (d.form == '' || d.tur == 'Hackathon')
+        && yazi(d.odul, 0, 300) && yazi(d.takim, 0, 40) && (d.sonBasvuru == '' || gun(d.sonBasvuru))
+        && baglanti(d.baglanti) && yazi(d.program, 0, 1500);
+    }
+
+    match /etkinlikler/{id} {
+      allow read: if uyeyim();
+      allow create: if yonetim() && etkinlikTamam(yeni())
+        && yeni().keys().hasOnly(etkinlikAlanlari().concat(['sayi', 'gelen', 'yoklama', 'eklendi', 'ekleyen']))
+        && yeni().eklendi == request.time && yeni().ekleyen == kimlik()
+        && yeni().sayi == 0 && yeni().gelen == 0 && yeni().yoklama == false;
+      allow update: if (yonetim() && degisen().hasOnly(etkinlikAlanlari()) && etkinlikTamam(yeni()))
+        || (yonetim() && degisen().hasOnly(['ust']) && yeni().ust == '')
+        || (yoklamaci() && degisen().hasOnly(['yoklama']) && yeni().yoklama is bool)
+        || (degisen().hasOnly(['sayi', 'gelen']) && yeni().sayi is int && yeni().gelen is int
+            && yeni().gelen >= 0 && yeni().sayi >= yeni().gelen && sayacDogru());
+      allow delete: if yonetim();
+
+      // Sayaçlar yalnızca gerçekten eklenen, değişen ya da silinen katılımla birlikte oynar.
+      function sayacDogru() {
+        return (uyeyim() && benimKatilimim())
+          || (yoklamaci() && yeni().sayi == eski().sayi && (yeni().gelen == eski().gelen + 1 || yeni().gelen == eski().gelen - 1))
+          || yonetim();
+      }
+      function benimKatilimim() {
+        let yol = belge('katilim', id + '_' + kimlik());
+        let once = exists(yol);
+        let sonra = existsAfter(yol);
+        let geldiOnce = once && get(yol).data.geldi;
+        let geldiSonra = sonra && getAfter(yol).data.geldi;
+        return yeni().sayi - eski().sayi == (sonra ? 1 : 0) - (once ? 1 : 0)
+          && yeni().gelen - eski().gelen == (geldiSonra ? 1 : 0) - (geldiOnce ? 1 : 0);
+      }
+    }
+
+    // Afişin büyük hâli: liste hafif kalsın diye ayrı belgede durur.
+    match /afisler/{id} {
+      allow get: if uyeyim() || exists(belge('vitrin', id));
+      allow create, update: if yonetim() && yeni().keys().hasOnly(['veri']) && yeni().veri is bytes && yeni().veri.size() <= 700000;
+      allow delete: if yonetim();
+    }
+
+    // Hackathonun ve hazırlık eğitimlerinin herkese açık kopyası: giriş yapmayan da okur.
+    // Etkinlikle aynı olmak zorunda; Meet adresi, başvuru formu ve sayılar buraya yazılamaz.
+    match /vitrin/{id} {
+      allow read: if true;
+      allow create, update: if yonetim() && (asli().tur == 'Hackathon' || asli().ust != '')
+        && yeni().diff(asli()).affectedKeys().hasOnly(['meet', 'form', 'sayi', 'gelen', 'yoklama', 'eklendi', 'ekleyen'])
+        && !yeni().keys().hasAny(['meet', 'form', 'sayi', 'gelen', 'yoklama', 'eklendi', 'ekleyen']);
+      allow delete: if yonetim();
+      function asli() { return getAfter(belge('etkinlikler', id)).data; }
+    }
+
+    // Yoklama kodu: üyeler okuyamaz, yazdıkları kod burada karşılaştırılır.
+    match /kodlar/{id} {
+      allow read, delete: if yoklamaci();
+      allow create, update: if yoklamaci() && yeni().keys().hasOnly(['kod']) && yeni().kod is string && yeni().kod.matches('^[0-9]{4}$');
+    }
+
+    // ---------- katılım: belge adı etkinlik_kişi ----------
+    match /katilim/{kid} {
+      function etkinlik(e) { return get(belge('etkinlikler', e)).data; }
+      function etkinlikSonra(e) { return getAfter(belge('etkinlikler', e)).data; }
+      function kodTuttu(d) {
+        return etkinlik(d.etkinlik).yoklama == true && get(belge('kodlar', d.etkinlik)).data.kod == d.kod;
+      }
+
+      allow read: if uyeyim() && (eski().uid == kimlik() || yoklamaci());
+      allow create: if uyeyim() && yeni().uid == kimlik() && kid == yeni().etkinlik + '_' + kimlik()
+        && yeni().keys().hasOnly(['etkinlik', 'uid', 'ad', 'bolum', 'sinif', 'geldi', 'kod', 'tarih'])
+        && yeni().ad == ben().ad && yeni().bolum == ben().bolum && yeni().sinif == ben().sinif
+        && yeni().tarih == request.time
+        && etkinlikSonra(yeni().etkinlik).sayi == etkinlik(yeni().etkinlik).sayi + 1
+        && ((yeni().geldi == false && yeni().kod == '' && etkinlikSonra(yeni().etkinlik).gelen == etkinlik(yeni().etkinlik).gelen
+              && (etkinlik(yeni().etkinlik).kontenjan == 0 || etkinlik(yeni().etkinlik).sayi < etkinlik(yeni().etkinlik).kontenjan))
+          || (yeni().geldi == true && kodTuttu(yeni()) && etkinlikSonra(yeni().etkinlik).gelen == etkinlik(yeni().etkinlik).gelen + 1));
+      allow update: if yeni().geldi is bool && yeni().geldi != eski().geldi
+        && etkinlikSonra(eski().etkinlik).gelen == etkinlik(eski().etkinlik).gelen + (yeni().geldi ? 1 : -1)
+        && ((yoklamaci() && degisen().hasOnly(['geldi']))
+          || (uyeyim() && eski().uid == kimlik() && yeni().geldi == true && degisen().hasOnly(['geldi', 'kod']) && kodTuttu(yeni())));
+      allow delete: if yonetim()
+        || (uyeyim() && eski().uid == kimlik()
+            && etkinlikSonra(eski().etkinlik).sayi == etkinlik(eski().etkinlik).sayi - 1);
+    }
+
+    // ---------- Google Meet toplantıları ----------
+    match /toplantilar/{id} {
+      function tamam(d) {
+        return d.keys().hasOnly(['ekip', 'konu', 'tarih', 'saat', 'meet', 'eklendi', 'ekleyen'])
+          && yazi(d.ekip, 1, 40) && yazi(d.konu, 2, 80) && gun(d.tarih) && saat(d.saat) && meet(d.meet);
+      }
+      allow read: if yonetim()
+        || (uyeyim() && (eski().ekip == 'Herkes' || eski().ekip == ben().ekip))
+        || (yoklamaci() && eski().ekip == 'Yönetim');
+      allow create: if tamam(yeni()) && (yonetim() || liderim(yeni().ekip))
+        && yeni().eklendi == request.time && yeni().ekleyen == kimlik();
+      allow update: if tamam(yeni()) && degisen().hasOnly(['ekip', 'konu', 'tarih', 'saat', 'meet']) && (yonetim() || (liderim(eski().ekip) && liderim(yeni().ekip)));
+      allow delete: if yonetim() || liderim(eski().ekip);
+    }
+
+    // ---------- duyurular ----------
+    match /duyurular/{id} {
+      allow read: if uyeyim();
+      allow create: if yonetim() && yeni().keys().hasOnly(['baslik', 'metin', 'tarih', 'etkinlik', 'onemli', 'ekleyen'])
+        && yazi(yeni().etkinlik, 0, 40) && yeni().onemli is bool && yeni().ekleyen == kimlik()
+        && yazi(yeni().baslik, 2, 80) && yazi(yeni().metin, 1, 1000) && yeni().tarih == request.time;
+      allow delete: if yonetim();
+    }
+
+    // ---------- takım ilanları ----------
+    function kunye(k) {
+      return k.keys().hasOnly(['ad', 'bolum', 'sinif', 'ekip'])
+        && k.ad == ben().ad && k.bolum == ben().bolum && k.sinif == ben().sinif && k.ekip == ben().ekip;
+    }
+
+    match /ilanlar/{id} {
+      allow read: if uyeyim();
+      allow create: if uyeyim()
+        && yeni().keys().hasOnly(['yarisma', 'tarih', 'sahip', 'metin', 'aranan', 'kisi', 'uyeler', 'kisiler', 'etkinlik', 'takimAdi'])
+        && yeni().sahip == kimlik() && yazi(yeni().yarisma, 2, 80) && gun(yeni().tarih) && yazi(yeni().metin, 0, 300)
+        && yazi(yeni().takimAdi, 0, 40) && yazi(yeni().etkinlik, 0, 40)
+        && (yeni().etkinlik == '' || get(belge('etkinlikler', yeni().etkinlik)).data.ad == yeni().yarisma)
+        && yeni().aranan is list && yeni().aranan.hasOnly(['Kod', 'Veri', 'Tasarım', 'Sunum'])
+        && yeni().kisi is int && yeni().kisi >= 2 && yeni().kisi <= 10
+        && yeni().uyeler == [kimlik()] && yeni().kisiler.keys().hasOnly([kimlik()]) && kunye(yeni().kisiler[kimlik()]);
+      allow update: if (degisen().hasOnly(['uyeler', 'kisiler']) && (takimaAldi() || ayrildi() || (yonetim() && cikardi())))
+        || (degisen().hasOnly(['durum', 'durumZamani']) && yeni().durumZamani == request.time && (basvurdu() || geriCekti() || kararVerildi()));
+      allow delete: if uyeyim() && (eski().sahip == kimlik() || yonetim());
+
+      // Hackathon başvurusu: takımı kuran başvurur ya da geri çeker, sonucu yalnızca yönetim yazar.
+      function durumu() { return eski().get('durum', ''); }
+      function basvurdu() {
+        let e = get(belge('etkinlikler', eski().etkinlik)).data;
+        return uyeyim() && eski().sahip == kimlik() && durumu() == '' && yeni().durum == 'basvurdu'
+          && e.tur == 'Hackathon' && e.form != '' && sureVar(e.sonBasvuru == '' ? e.tarih : e.sonBasvuru);
+      }
+      // Türkiye saatiyle o günün sonuna kadar
+      function sureVar(s) {
+        let p = s.split('-');
+        return request.time < timestamp.date(int(p[0]), int(p[1]), int(p[2])) + duration.value(21, 'h');
+      }
+      function geriCekti() { return uyeyim() && eski().sahip == kimlik() && durumu() == 'basvurdu' && yeni().durum == ''; }
+      function kararVerildi() { return yonetim() && eski().etkinlik != '' && yeni().durum in ['', 'basvurdu', 'secildi', 'secilmedi']; }
+
+      // İlan sahibi yalnızca istek gönderen birini, isteğindeki bilgilerle ekleyebilir.
+      function takimaAldi() {
+        let kisi = yeni().uyeler[yeni().uyeler.size() - 1];
+        let istek = get(belge('istekler', id + '_' + kisi)).data;
+        let k = yeni().kisiler[kisi];
+        return uyeyim() && eski().sahip == kimlik() && !(durumu() in ['secildi', 'secilmedi'])
+          && yeni().uyeler == eski().uyeler.concat([kisi]) && !(kisi in eski().uyeler)
+          && yeni().uyeler.size() <= eski().kisi
+          && yeni().kisiler.diff(eski().kisiler).affectedKeys().hasOnly([kisi])
+          && istek.ilan == id
+          && k == {'ad': istek.ad, 'bolum': istek.bolum, 'sinif': istek.sinif, 'ekip': istek.ekip, 'katildi': request.time};
+      }
+      function ayrildi() {
+        return uyeyim() && eski().sahip != kimlik() && kimlik() in eski().uyeler
+          && yeni().uyeler == eski().uyeler.removeAll([kimlik()])
+          && yeni().kisiler.diff(eski().kisiler).affectedKeys().hasOnly([kimlik()])
+          && !(kimlik() in yeni().kisiler);
+      }
+      function cikardi() {
+        return eski().uyeler.hasAll(yeni().uyeler) && eski().sahip in yeni().uyeler
+          && yeni().kisiler.diff(eski().kisiler).addedKeys().size() == 0
+          && yeni().kisiler.diff(eski().kisiler).changedKeys().size() == 0;
+      }
+    }
+
+    // Takıma katılma isteği: yalnızca isteyen, ilan sahibi ve yönetim görür.
+    match /istekler/{iid} {
+      function ilan(i) { return get(belge('ilanlar', i)).data; }
+      allow read: if uyeyim() && (eski().uid == kimlik() || eski().sahip == kimlik() || yonetim());
+      allow create: if uyeyim() && yeni().uid == kimlik() && iid == yeni().ilan + '_' + kimlik()
+        && yeni().keys().hasOnly(['ilan', 'uid', 'sahip', 'ad', 'bolum', 'sinif', 'ekip', 'tarih']) && yeni().tarih == request.time
+        && yeni().ad == ben().ad && yeni().bolum == ben().bolum && yeni().sinif == ben().sinif && yeni().ekip == ben().ekip
+        && yeni().sahip == ilan(yeni().ilan).sahip && !(kimlik() in ilan(yeni().ilan).uyeler)
+        && ilan(yeni().ilan).uyeler.size() < ilan(yeni().ilan).kisi;
+      allow delete: if uyeyim() && (eski().uid == kimlik() || eski().sahip == kimlik() || yonetim());
+    }
+  }
+}

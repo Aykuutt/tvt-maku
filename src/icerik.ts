@@ -12,7 +12,7 @@ export const site = {
   ad: 'TVT MAKÜ',
   aciklama:
     "TVT MAKÜ, Burdur Mehmet Akif Ersoy Üniversitesi'nde veriyle uğraşmak isteyen öğrencilerin topluluğu. Atölyeler, hackathonlar ve proje grupları.",
-  ornekleriGoster: true,
+  ornekleriGoster: false,
   /** Arkadaşlar denesin diye renk ve görünüm kutusu. Karar verilince false yap. */
   secimKutusu: false,
 
@@ -28,12 +28,21 @@ export const yol = (adres: string) => (adres.startsWith('/') ? kok + adres : adr
 
 /* ---------- BAĞLANTILAR ---------- */
 export const baglantilar = {
-  basvuruFormu: '',
   instagram: '',
   linkedin: '',
   whatsapp: '',
   /** Sponsorların yazacağı e-posta, örnek: 'ad@ornek.com' */
   sponsorEposta: '',
+};
+
+/* ---------- AYDINLATMA METNİ ----------
+   E-posta boşken yayındaki sitede üye kaydı kapalı durur; yazınca kendiliğinden açılır.
+   Metni danışman hocanla birlikte oku. */
+export const kvkk = {
+  /** Bilgilerden kim sorumlu? Örnek: topluluğun tam adı ve bağlı olduğu birim */
+  sorumlu: "TVT MAKÜ: Türkiye Veri Topluluğu'nun Burdur Mehmet Akif Ersoy Üniversitesi'ndeki öğrenci topluluğu.",
+  /** Bilgisinin silinmesini isteyen kişinin yazacağı e-posta */
+  eposta: '',
 };
 
 /* Türkiye Veri Topluluğu'nun kendi adresleri */
@@ -55,58 +64,7 @@ export const konular = [
   'Hackathon',
 ];
 
-/* ---------- ETKİNLİKLER ----------
-   tur:   'Buluşma' | 'Atölye' | 'Seminer' | 'Hackathon' | 'Gezi'
-   tarih: '2027-03-15' gibi yaz. Belli değilse '' bırak.               */
-export type Etkinlik = {
-  baslik: string;
-  tur: string;
-  tarih: string;
-  saat?: string;
-  yer?: string;
-  aciklama: string;
-  kayit?: string;
-  ornek?: boolean;
-};
-
-export const etkinlikler: Etkinlik[] = [
-  {
-    baslik: 'Tanışma buluşması',
-    tur: 'Buluşma',
-    tarih: '',
-    yer: '',
-    aciklama:
-      'Ekibi ve dönem planını anlatıyoruz. Sen de ne öğrenmek istediğini söylüyorsun, programı ona göre kuruyoruz.',
-    ornek: true,
-  },
-  {
-    baslik: 'Python ile veriye giriş',
-    tur: 'Atölye',
-    tarih: '',
-    yer: '',
-    aciklama:
-      'Bilgisayarını getir. Gerçek bir veri setini açıyor, temizliyor ve ilk grafiğimizi çiziyoruz. Ön bilgi gerekmiyor.',
-    ornek: true,
-  },
-  {
-    baslik: 'Aynı veri, üç farklı grafik',
-    tur: 'Atölye',
-    tarih: '',
-    yer: '',
-    aciklama:
-      'Tek bir veri setini üç ayrı grafikle anlatıyor, hangisinin doğru anlaşıldığını birlikte test ediyoruz.',
-    ornek: true,
-  },
-  {
-    baslik: 'Hackathon hazırlık günü',
-    tur: 'Hackathon',
-    tarih: '',
-    yer: '',
-    aciklama:
-      'Takım kuruyor, fikir seçiyor ve jüri karşısında sunum provası yapıyoruz.',
-    ornek: true,
-  },
-];
+/* Etkinlikler, hackathonlar ve toplantılar burada değil: yönetim onları üye panelinden ekler. */
 
 /* ---------- BAŞARILAR ----------
    derece: '1.' | '2.' | '3.' | 'Finalist' | 'Özel ödül' ...
@@ -167,6 +125,15 @@ export const ekip: Kisi[] = [
   { ad: 'Ad Soyad', gorev: 'Akademik danışman', ornek: true },
 ];
 
+/* ---------- KAYIT FORMU ----------
+   Ekip adlarını buradan değiştir; kayıt formu ve panel birlikte değişir. */
+export const siniflar = ['Hazırlık', '1', '2', '3', '4', 'Lisansüstü'];
+export const ekipSecenekleri = [
+  { ad: 'Veri projeleri', not: 'Veri topla, temizle, modelle.' },
+  { ad: 'İçerik', not: 'Yaz, tasarla, paylaş.' },
+  { ad: 'Etkinlik', not: 'Atölye ve hackathon düzenle.' },
+];
+
 /* ---------- SPONSORLAR ----------
    logo: logoyu public/sponsorlar klasörüne koy, '/sponsorlar/ad.png' yaz
    Okul kuralı: sponsorla görüşmeden önce SKS'ye yazılı başvuru gerekiyor.
@@ -199,7 +166,7 @@ export const sorular = [
   {
     soru: 'Nasıl üye olurum?',
     cevap:
-      'Başvuru formunu dolduruyorsun, seninle iletişime geçiyoruz. Okuldaki resmi üyelik için ayrıca imzalı üye kayıt formu gerekiyor; onu ilk buluşmada birlikte dolduruyoruz.',
+      'Kayıt ol sayfasını dolduruyorsun, yönetim onaylayınca panelin açılıyor. Okuldaki resmi üyelik için ayrıca imzalı üye kayıt formu gerekiyor; onu ilk buluşmada birlikte dolduruyoruz.',
   },
   {
     soru: "Türkiye Veri Topluluğu'yla bağlantınız ne?",

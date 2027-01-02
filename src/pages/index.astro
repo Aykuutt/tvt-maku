@@ -1,20 +1,16 @@
 ---
 import Sayfa from '../layouts/Sayfa.astro';
-import { site, yol, baglantilar, konular, etkinlikler, basarilar, ekip, sponsorlar, sorular } from '../icerik';
+import { site, yol, baglantilar, konular, basarilar, ekip, sponsorlar, sorular } from '../icerik';
 
 const goster = <T extends { ornek?: boolean }>(liste: T[]) =>
   liste.filter((x) => site.ornekleriGoster || !x.ornek);
 
-const planlanan = goster(etkinlikler);
 const dereceler = goster(basarilar);
 const kisiler = goster(ekip);
 const destekciler = goster(sponsorlar);
 
-const gun = (t: string) => new Date(`${t}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric' });
-const ay = (t: string) => new Date(`${t}T12:00:00`).toLocaleDateString('tr-TR', { month: 'short' });
-
 const hesaplar = [
-  { ad: 'Başvuru formu', not: 'Üye olmak için', href: baglantilar.basvuruFormu },
+  { ad: 'Kayıt ol', not: 'Üye paneline gir', href: yol('/kayit') },
   { ad: 'WhatsApp', not: 'Duyuru grubu', href: baglantilar.whatsapp },
   { ad: 'Instagram', not: 'Etkinlik fotoğrafları', href: baglantilar.instagram },
   { ad: 'LinkedIn', not: 'Haberler ve başarılar', href: baglantilar.linkedin },
@@ -30,8 +26,8 @@ const hesaplar = [
         hiç kod yazmamış olsan da.
       </p>
       <div class="dugmeler">
-        <a class="dugme dugme-ana" href="#katil">Topluluğa katıl</a>
-        <a class="dugme" href="#etkinlikler">Etkinlikleri gör</a>
+        <a class="dugme dugme-ana" href={yol('/kayit')}>Topluluğa katıl</a>
+        <a class="dugme" href={yol('/giris')}>Üye girişi</a>
       </div>
     </div>
 
@@ -98,61 +94,6 @@ const hesaplar = [
     </div>
   </section>
 
-  <section class="kap bolum iki-sutun" id="etkinlikler" aria-labelledby="etkinlik-baslik">
-    <div class="sutun-baslik">
-      <h2 id="etkinlik-baslik">Planlanan etkinlikler</h2>
-      <p>Tarihler kesinleşince burada ve duyuru grubunda paylaşıyoruz.</p>
-    </div>
-    {
-      planlanan.length > 0 ? (
-        <div class="etkinlikler">
-          {planlanan.map((e, i) => (
-            <details name="etkinlik" open={i === 0}>
-              <summary>
-                <span class:list={['tarih', { belirsiz: !e.tarih }]}>
-                  {e.tarih ? (
-                    <>
-                      <b>{gun(e.tarih)}</b> {ay(e.tarih)}
-                    </>
-                  ) : (
-                    'Yakında'
-                  )}
-                </span>
-                <span class="etkinlik-ad">
-                  {e.baslik}
-                  <small>
-                    {e.tur}
-                    {e.ornek && <i class="ornek">örnek</i>}
-                  </small>
-                </span>
-              </summary>
-              <div class="etkinlik-detay">
-                <p>{e.aciklama}</p>
-                <dl>
-                  <div>
-                    <dt>Yer</dt>
-                    <dd>{e.yer || 'Duyurulacak'}</dd>
-                  </div>
-                  <div>
-                    <dt>Saat</dt>
-                    <dd>{e.saat || 'Duyurulacak'}</dd>
-                  </div>
-                </dl>
-                {e.kayit && (
-                  <a class="dugme dugme-ana dugme-kucuk" href={e.kayit}>
-                    Kayıt ol
-                  </a>
-                )}
-              </div>
-            </details>
-          ))}
-        </div>
-      ) : (
-        <p class="bos">Yeni dönemin programını hazırlıyoruz. Duyuru grubuna katılırsan ilk sen öğrenirsin.</p>
-      )
-    }
-  </section>
-
   <section class="hack" id="hackathonlar" aria-labelledby="hack-baslik">
     <div class="kap hack-ic">
       <div>
@@ -160,7 +101,7 @@ const hesaplar = [
         <p class="buyuk">
           Hackathona tek başına gitmek zor. Biz ilan çıktığı gün ekip topluyor, yarışmaya kadar birlikte çalışıyoruz.
         </p>
-        <a class="dugme dugme-vurgu" href="#katil">Takıma gir</a>
+        <a class="dugme dugme-vurgu" href={yol('/hackathon')}>Hackathonu gör</a>
       </div>
       <ol class="adimlar">
         <li><h3>Ekip kur</h3><p>Kod yazan, tasarlayan ve sunan kişileri aynı masaya getiriyoruz.</p></li>

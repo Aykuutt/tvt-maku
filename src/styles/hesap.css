@@ -1,0 +1,126 @@
+/* Kayıt, giriş ve panel sayfalarının ortak parçaları */
+.hesap {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+.hesap h1 {
+  font-size: clamp(2.6rem, 5.4vw, 4.2rem);
+}
+.hesap :is(h1, h2):focus {
+  outline: none;
+}
+.hesap h1 span {
+  color: var(--ana);
+}
+.hesap [data-adim]:not([hidden]) {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: start;
+}
+.hesap .kucuk {
+  color: var(--ic-2);
+  font-size: 0.95rem;
+}
+.hesap .hata {
+  padding: 0.7rem 1.1rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--vurgu) 9%, #fff);
+  color: #a80009;
+  font-weight: 600;
+}
+.hesap .hata:empty {
+  display: none;
+}
+/* Kayıt kapalıyken form hiç görünmesin */
+.hesap[hidden] {
+  display: none !important;
+}
+.kapali-not {
+  display: grid;
+  gap: 1.2rem;
+  justify-items: start;
+}
+.hesap [data-hesap][hidden] {
+  display: none;
+}
+.hesap button {
+  font: inherit;
+  cursor: pointer;
+}
+.hesap button.dugme {
+  font-weight: 600;
+}
+.hesap .baglanti {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ana);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Yazı alanları */
+.hesap .alan {
+  display: block;
+  width: 100%;
+  font-weight: 600;
+}
+.hesap :is(.alan input, .alan select, .alan textarea) {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.45rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid #8e8e96;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ic);
+  font: inherit;
+  font-weight: 400;
+}
+.hesap .alan small {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--ic-2);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.hesap .sifre {
+  position: relative;
+  display: block;
+}
+.hesap .sifre input {
+  padding-right: 6rem;
+}
+.hesap .sifre button {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ana);
+  font-weight: 600;
+  transform: translateY(-50%);
+}
+/* Edge'in kendi göz simgesi bizim düğmeyle üst üste binmesin */
+.hesap .sifre input::-ms-reveal {
+  display: none;
+}
+
+/* Adın grafiği: panelde katıldıkça sütunlar yanar */
+.desen {
+  width: 100%;
+}
+.desen .dolu {
+  fill: #fff;
+}
+.desen .tepe {
+  fill: #ff5a5f;
+}
+.desen :is(.bos-nokta, .sonuk) {
+  fill: rgb(255 255 255 / 0.3);
+}

@@ -1,0 +1,103 @@
+---
+/* Kişisel verilerin korunması: kayıt formu bu sayfaya bağlanır. Sorumlu ve e-posta icerik.ts içindeki kvkk bölümünde. */
+import Sayfa from '../layouts/Sayfa.astro';
+import { kvkk } from '../icerik';
+import '../styles/hesap.css';
+---
+
+<Sayfa baslik="Aydınlatma metni | TVT MAKÜ" aciklama="TVT MAKÜ üyelerinin bilgilerini nasıl sakladığımız.">
+  <section class="kap hesap metin">
+    <h1>Bilgilerini <span>nasıl saklıyoruz?</span></h1>
+    {!kvkk.eposta && <p class="hata">Bu metin taslaktır. İletişim e-postası yazılınca üye kaydı açılacak.</p>}
+    <p class="buyuk">
+      6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 10. maddesi gereği, kayıt olmadan önce bilmen gerekenler burada.
+    </p>
+
+    <h2>Kim sorumlu?</h2>
+    <p>{kvkk.sorumlu || 'Yazılacak'}</p>
+    {kvkk.eposta && <p>İletişim: <a href={`mailto:${kvkk.eposta}`}>{kvkk.eposta}</a></p>}
+
+    <h2>Hangi bilgileri alıyoruz?</h2>
+    <ul>
+      <li><b>Hesabın:</b> ad soyad, e-posta adresi, şifre, bölüm, sınıf ve ilgilendiğin ekip. Şifreni Firebase saklar, biz göremeyiz.</li>
+      <li><b>Topluluktaki yerin:</b> yetkin (üye, ekip lideri gibi), kayıt tarihin ve bildirimlerine en son baktığın an.</li>
+      <li><b>Etkinlikler:</b> kaydolduğun ve yoklamada geldiğin etkinlikler.</li>
+      <li><b>Hackathon:</b> kurduğun ya da katıldığın takım, takım isteklerin, takımının başvurusu ve seçim sonucu.</li>
+      <li><b>Giriş kayıtları:</b> hesabını açtığın ve son giriş yaptığın an. Google güvenlik için IP adresini de kaydedebilir.</li>
+    </ul>
+
+    <h2>Ne için kullanıyoruz?</h2>
+    <ul>
+      <li>Hesabını açmak, e-postanı doğrulamak ve şifreni yenilemeni sağlamak</li>
+      <li>Etkinliklerde yer ayırmak ve yoklama almak</li>
+      <li>Hackathon takımlarını kurmak, başvuruları almak ve takımları seçmek</li>
+      <li>Üye sayısı ve katılım gibi grafikleri yönetime göstermek</li>
+    </ul>
+    <p>Bilgilerini satmıyoruz, reklam ya da izleme hizmetleriyle paylaşmıyoruz.</p>
+
+    <h2>Hangi hukuki sebebe dayanıyoruz?</h2>
+    <p>
+      Üyeliğini yürütmek için gereken bilgileri kanunun 5. maddesine göre, üyelik ilişkisinin kurulması ve yürütülmesi için
+      alıyoruz. Bilgilerinin yurt dışındaki sunucularda saklanması için kayıt formunda ayrıca açık rızanı istiyoruz.
+    </p>
+
+    <h2>Kim görüyor?</h2>
+    <ul>
+      <li>Başkan ve başkan yardımcısı bütün üyelerin bilgilerini görür. E-postaları yalnızca Firebase yöneticisi görür.</li>
+      <li>Ekip lideri kendi ekibindeki üyeleri ve etkinliklere kaydolanları görür.</li>
+      <li>Bir takım kurarsan ya da takıma girersen adını, bölümünü, sınıfını ve ekibini bütün üyeler görür.</li>
+      <li>Ekip lideri olursan adını bütün üyeler görür.</li>
+      <li>Siteye üye olmayanlar hiçbir üyenin bilgisini göremez.</li>
+    </ul>
+
+    <h2>Hangi hizmetleri kullanıyoruz?</h2>
+    <ul>
+      <li><b>Google Firebase:</b> üyelik bilgilerin Avrupa'daki, giriş bilgilerin Amerika Birleşik Devletleri'ndeki sunucularda durur.</li>
+      <li><b>GitHub Pages:</b> sitenin sayfalarını yayınlar. Üye bilgileri orada durmaz, siteyi açanların IP adresini kaydedebilir.</li>
+      <li><b>Google Forms ve Google Meet:</b> yalnızca başvuru formunu ya da yayını açarsan. Forma yazdıkların Google'da kalır, yönetim görür.</li>
+    </ul>
+
+    <h2>Ne kadar kalıyor?</h2>
+    <p>
+      Bilgilerin üye olduğun sürece kalır. Panelde Profilim bölümündeki “Hesabımı sil” düğmesi hesabını, etkinlik
+      kayıtlarını ve kurduğun takımları hemen siler, seni girdiğin takımlardan çıkarır. Başvuru formuna yazdıklarının
+      silinmesini ayrıca istemen gerekir.
+    </p>
+
+    <h2>Çerez var mı?</h2>
+    <p>Reklam ya da izleme çerezi yok. Girişin açık kalsın diye oturum bilgin yalnızca senin tarayıcında saklanır.</p>
+
+    <h2>Hakların neler?</h2>
+    <p>Kanunun 11. maddesine göre şunları isteyebilirsin:</p>
+    <ul>
+      <li>Bilgilerinin işlenip işlenmediğini, neden işlendiğini ve amacına uygun kullanılıp kullanılmadığını öğrenmek</li>
+      <li>Yurt içinde ya da dışında kimlere aktarıldığını bilmek</li>
+      <li>Eksik ya da yanlış bilgilerin düzeltilmesini, bilgilerinin silinmesini ve bunun aktarılanlara bildirilmesini istemek</li>
+      <li>Yalnızca otomatik sistemlerle çıkan, aleyhine bir sonuca itiraz etmek</li>
+      <li>Kanuna aykırı işleme yüzünden zarar gördüysen giderilmesini istemek</li>
+    </ul>
+    <p>
+      Bunun için {kvkk.eposta ? <a href={`mailto:${kvkk.eposta}`}>{kvkk.eposta}</a> : 'yakında burada yazacak e-posta'} adresine,
+      siteye kayıtlı e-postandan yazman yeterli. Adını, bölümünü ve sınıfını Profilim bölümünden kendin de düzeltebilirsin.
+    </p>
+  </section>
+</Sayfa>
+
+<style>
+  .metin {
+    max-width: 46rem;
+  }
+  .metin > * + * {
+    margin-top: 1rem;
+  }
+  h2 {
+    margin-top: 2.2rem;
+    font-size: 1.45rem;
+  }
+  ul {
+    display: grid;
+    gap: 0.4rem;
+    padding-left: 1.2rem;
+    list-style: disc;
+  }
+</style>

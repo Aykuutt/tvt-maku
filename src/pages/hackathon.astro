@@ -1,0 +1,23 @@
+---
+/* Herkese açık hackathon sayfası: bilgileri yönetim panelden ekler, scripts/hackathon.ts çizer. */
+import Sayfa from '../layouts/Sayfa.astro';
+import { yol } from '../icerik';
+import '../styles/hesap.css';
+import '../styles/panel.css';
+---
+
+<Sayfa baslik="Hackathon | TVT MAKÜ" aciklama="TVT MAKÜ hackathonu: tarih, program, ödüller ve katılım koşulları.">
+  <div class="kap hesap panel">
+    <div id="hackathon" class="hk" aria-busy="true"><p class="yukleniyor">Hackathon bilgileri geliyor.</p></div>
+    <section id="hackathon-yok" class="hk-kutu hk-yok" hidden>
+      <h1>Şu an açık hackathon yok.</h1>
+      <p>Yenisi açılınca tarihi, programı ve ödülleri bu sayfada göreceksin. Üye olursan panelinden de haberin olur.</p>
+      <a class="dugme dugme-ana" href={yol('/kayit')}>Topluluğa katıl</a>
+    </section>
+    <noscript><p>Bu sayfa için tarayıcında JavaScript açık olmalı.</p></noscript>
+  </div>
+</Sayfa>
+
+<script>
+  import '../scripts/hackathon';
+</script>

@@ -1,0 +1,302 @@
+---
+/* Kayıt: Firebase'de hesap açar, başvuruyu onay bekleyen üye olarak yazar. */
+import Sayfa from '../layouts/Sayfa.astro';
+import UyeKart from '../components/UyeKart.astro';
+import { ekipSecenekleri, kvkk, siniflar, yol } from '../icerik';
+import '../styles/hesap.css';
+
+const secenekler = [...ekipSecenekleri, { ad: 'Kararsızım', not: 'Tanışınca birlikte seçeriz.' }];
+/* İletişim e-postası yazılmadan kimseden bilgi alma; bu bilgisayarda denerken açık */
+const kapali = import.meta.env.PROD && !kvkk.eposta;
+---
+
+<Sayfa baslik="Üye ol | TVT MAKÜ" aciklama="TVT MAKÜ üyelik başvurusu.">
+  {
+    kapali && (
+      <section class="kap hesap kapali-not">
+        <h1>Üye kaydı <span>yakında açılıyor.</span></h1>
+        <p class="buyuk">Son hazırlıkları yapıyoruz. Bu arada hackathonumuza göz atabilirsin.</p>
+        <div class="dugmeler">
+          <a class="dugme dugme-ana" href={yol('/hackathon')}>Hackathonu gör</a>
+          <a class="dugme" href={yol('/giris')}>Üyeyim, giriş yap</a>
+        </div>
+      </section>
+    )
+  }
+  <section class="kap hesap kayit" hidden={kapali}>
+    <div class="kayit-yazi">
+      <form data-adim="kayit">
+        <h1 tabindex="-1">Aramıza <span>katıl.</span></h1>
+        <p class="buyuk">Formu doldur, yazdıkça üye kartın da hazırlansın.</p>
+        <div class="alanlar">
+          <label class="alan">
+            Ad soyad
+            <input name="ad" type="text" autocomplete="name" minlength="2" maxlength="60" required />
+          </label>
+          <label class="alan">
+            Bölüm
+            <input name="bolum" type="text" autocomplete="off" minlength="2" maxlength="60" required />
+          </label>
+          <label class="alan" data-hesap>
+            E-posta
+            <input name="eposta" type="email" autocomplete="email" maxlength="120" required />
+          </label>
+          <label class="alan" data-hesap>
+            Şifre
+            <span class="sifre">
+              <input name="sifre" type="password" autocomplete="new-password" minlength="8" required />
+              <button type="button" aria-pressed="false">Göster</button>
+            </span>
+            <small>En az 8 karakter.</small>
+          </label>
+        </div>
+        <fieldset>
+          <legend>Sınıf</legend>
+          <div class="siniflar">
+            {
+              siniflar.map((s) => (
+                <label>
+                  <input type="radio" name="sinif" value={s} required />
+                  <span>{s}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Hangi ekip ilgini çekiyor?</legend>
+          <div class="ekip-sec">
+            {
+              secenekler.map((e) => (
+                <label>
+                  <input type="radio" name="ekip" value={e.ad} required />
+                  <span>
+                    <b>{e.ad}</b>
+                    {e.not}
+                  </span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <div class="izinler">
+          <label>
+            <input type="checkbox" name="okudum" required />
+            <span><a href={yol('/aydinlatma')} target="_blank">Aydınlatma metnini</a> okudum.</span>
+          </label>
+          <label>
+            <input type="checkbox" name="riza" required />
+            <span>Bilgilerimin Google Firebase'in yurt dışındaki sunucularında saklanmasına onay veriyorum.</span>
+          </label>
+        </div>
+        <p class="hata" role="alert"></p>
+        <div class="dugmeler"><button class="dugme dugme-ana" type="submit">Kayıt ol</button></div>
+        <p data-hesap>Hesabın var mı? <a href={yol('/giris')}>Giriş yap</a></p>
+      </form>
+
+      <div data-adim="son" hidden>
+        <h1 tabindex="-1">Son bir <span>adım.</span></h1>
+        <p class="buyuk">
+          <b id="son-eposta"></b> adresine bir doğrulama bağlantısı gönderdik. Tıklayınca başvurun yönetime düşer,
+          onaylanınca panelin açılır.
+        </p>
+        <p class="kucuk">E-posta gelmediyse gereksiz kutusuna da bak.</p>
+        <div class="dugmeler"><a class="dugme dugme-ana" href={yol('/panel')}>Panele git</a></div>
+      </div>
+    </div>
+
+    <div class="kart-alan">
+      <UyeKart />
+      <p class="kucuk">Kartındaki grafik adının harflerinden çiziliyor.</p>
+    </div>
+  </section>
+</Sayfa>
+
+<script>
+  import { createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification } from 'firebase/auth';
+  import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+  import { yol } from '../icerik';
+  import { git } from '../scripts/adim';
+  import { auth, db, donus, hataYaz } from '../scripts/fb';
+  import { kartDoldur } from '../scripts/kart';
+
+  const form = document.querySelector<HTMLFormElement>('form[data-adim="kayit"]')!;
+  const kart = document.querySelector('.uye-kart')!;
+  const hata = form.querySelector<HTMLElement>('.hata')!;
+  const dugme = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+
+  const guncelle = () => {
+    const v = new FormData(form);
+    const al = (ad: string) => String(v.get(ad) ?? '').trim();
+    kartDoldur(kart, { ad: al('ad'), bolum: al('bolum'), sinif: al('sinif'), ekip: al('ekip') });
+  };
+  form.addEventListener('input', guncelle);
+  guncelle();
+
+  /* Hesabı açılmış ama başvurusu yarım kalmış kişi yalnızca kalan alanları doldurur */
+  let gonderiliyor = false;
+  onAuthStateChanged(auth, async (u) => {
+    if (!u || gonderiliyor) return;
+    try {
+      if ((await getDoc(doc(db, 'uyeler', u.uid))).exists()) return location.replace(yol('/panel'));
+    } catch (e) {
+      hata.textContent = hataYaz(e);
+      return;
+    }
+    document.querySelectorAll<HTMLElement>('[data-hesap]').forEach((x) => {
+      x.hidden = true;
+      x.querySelectorAll('input').forEach((i) => (i.disabled = true));
+    });
+    dugme.textContent = 'Başvurumu gönder';
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = new FormData(form);
+    const al = (ad: string) => String(v.get(ad) ?? '').trim();
+    gonderiliyor = true;
+    dugme.disabled = true;
+    hata.textContent = '';
+    try {
+      const u = auth.currentUser ?? (await createUserWithEmailAndPassword(auth, al('eposta'), String(v.get('sifre')))).user;
+      await setDoc(doc(db, 'uyeler', u.uid), {
+        ad: al('ad'),
+        bolum: al('bolum'),
+        sinif: al('sinif'),
+        ekip: al('ekip'),
+        rol: 'uye',
+        onayli: false,
+        dogrulandi: u.emailVerified,
+        tarih: serverTimestamp(),
+        riza: serverTimestamp(),
+      });
+      if (u.emailVerified) return location.assign(yol('/panel'));
+      await sendEmailVerification(u, donus()).catch(console.error);
+      document.querySelector('#son-eposta')!.textContent = u.email;
+      git('son');
+    } catch (e) {
+      hata.textContent = hataYaz(e);
+    } finally {
+      gonderiliyor = false;
+      dugme.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .kayit {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 7vw, 6rem);
+    align-items: start;
+  }
+  .alanlar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1.25rem 1rem;
+    align-items: start;
+    width: 100%;
+  }
+  fieldset {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 0.55rem;
+    padding: 0;
+    font-weight: 600;
+  }
+  .siniflar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .izinler {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .izinler label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    min-height: 2.75rem;
+    padding-block: 0.35rem;
+  }
+  .izinler input {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin: 0.1rem 0 0;
+    accent-color: var(--ana);
+  }
+  .ekip-sec {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0.6rem;
+  }
+  fieldset label {
+    position: relative;
+    cursor: pointer;
+  }
+  fieldset input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  fieldset label > span {
+    display: block;
+    height: 100%;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #c9c9d0;
+  }
+  .siniflar label > span {
+    min-width: 3rem;
+    padding: 0.6rem 1rem;
+    text-align: center;
+    font-weight: 600;
+  }
+  .ekip-sec label > span {
+    padding: 0.85rem 1.1rem;
+    color: var(--ic-2);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+  .ekip-sec b {
+    display: block;
+    color: var(--ic);
+    font-size: 1.05rem;
+  }
+  fieldset input:checked + span {
+    background: color-mix(in srgb, var(--ana) 9%, #fff);
+    box-shadow: inset 0 0 0 2px var(--ana);
+  }
+  fieldset input:focus-visible + span {
+    outline: 3px solid var(--ana);
+    outline-offset: 3px;
+  }
+
+  .kart-alan {
+    position: sticky;
+    top: 7rem;
+    display: grid;
+    gap: 1.1rem;
+    justify-items: center;
+    text-align: center;
+  }
+  @media (max-width: 820px) {
+    .kayit {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .kart-alan {
+      position: static;
+    }
+  }
+</style>

@@ -1,0 +1,77 @@
+---
+/* Üye kartı: içeriğini scripts/kart.ts doldurur */
+import { yol } from '../icerik';
+---
+
+<div class="uye-kart" aria-hidden="true">
+  <div class="kart-ust">
+    <img src={yol('/tvt.png')} alt="" width="472" height="221" />
+    <span>MAKÜ</span>
+  </div>
+  <svg class="desen" viewBox="0 0 280 160"></svg>
+  <div class="kart-alt">
+    <b data-k="ad"></b>
+    <span data-k="bolum"></span>
+    <div><i data-k="ekip"></i><i data-k="rol"></i></div>
+  </div>
+</div>
+
+<style>
+  .uye-kart {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 1.5rem;
+    width: min(100%, 23rem);
+    aspect-ratio: 0.72;
+    padding: 1.7rem;
+    border-radius: 32px;
+    background: linear-gradient(168deg, var(--koyu) 8%, var(--ana) 66%, #2f93d8 118%);
+    box-shadow: 0 24px 60px rgb(0 69 124 / 0.28);
+    color: #fff;
+    text-align: left;
+  }
+  .kart-ust {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 700;
+  }
+  .kart-ust img {
+    width: 4.2rem;
+    filter: brightness(0) invert(1);
+  }
+  .desen {
+    align-self: center;
+    width: 100%;
+  }
+  .kart-alt {
+    display: grid;
+    gap: 0.15rem;
+    overflow-wrap: anywhere;
+  }
+  .kart-alt b {
+    font-size: 1.55rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .kart-alt div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+  }
+  .kart-alt i {
+    padding: 0.2rem 0.8rem;
+    border-radius: 99px;
+    background: #fff;
+    color: var(--koyu);
+    font-size: 0.9rem;
+    font-style: normal;
+    font-weight: 600;
+  }
+  @media (max-width: 820px) {
+    .uye-kart {
+      width: min(100%, 19rem);
+    }
+  }
+</style>
