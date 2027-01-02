@@ -42,7 +42,7 @@ export const kvkk = {
   /** Bilgilerden kim sorumlu? Örnek: topluluğun tam adı ve bağlı olduğu birim */
   sorumlu: "TVT MAKÜ: Türkiye Veri Topluluğu'nun Burdur Mehmet Akif Ersoy Üniversitesi'ndeki öğrenci topluluğu.",
   /** Bilgisinin silinmesini isteyen kişinin yazacağı e-posta */
-  eposta: '',
+  eposta: 'makutvt@gmail.com',
 };
 
 /* Türkiye Veri Topluluğu'nun kendi adresleri */
