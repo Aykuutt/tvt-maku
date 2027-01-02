@@ -25,7 +25,7 @@ export const bildirimler = (): Bildirim[] => {
   v.duyurular.forEach((d) => {
     const e = v.etkinlikler.find((x) => x.id === d.etkinlik);
     if (d.ekleyen === ben.id || (d.etkinlik && !kayitliyim(d.etkinlik))) return;
-    liste.push({ id: `d${d.id}`, metin: d.baslik, alt: e ? `${e.ad} duyurusu` : 'Duyuru', zaman: d.tarih, nereye: e ? `etkinlik/${e.id}` : `duyuru/${d.id}`, onemli: d.onemli });
+    liste.push({ id: `d${d.id}`, metin: d.baslik, alt: e ? `${e.ad} duyurusu` : 'Duyuru', zaman: d.tarih, nereye: e ? `etkinlik/${e.id}${e.tur === 'Hackathon' ? '/duyurular' : ''}` : `duyuru/${d.id}`, onemli: d.onemli });
   });
 
   v.etkinlikler.forEach((e) => {
@@ -54,7 +54,7 @@ export const bildirimler = (): Bildirim[] => {
     const katildim = i.kisiler[ben.id]?.katildi;
     if (i.sahip !== ben.id && katildim) liste.push({ id: `k${i.id}`, metin: `${i.takimAdi || i.yarisma} takımına alındın`, alt: i.yarisma, zaman: katildim.toDate(), nereye: `takim/${i.id}` });
     if (!i.durumZamani || !i.etkinlik) return;
-    const ortak = { zaman: i.durumZamani.toDate(), nereye: `etkinlik/${i.etkinlik}` };
+    const ortak = { zaman: i.durumZamani.toDate(), nereye: `etkinlik/${i.etkinlik}${i.uyeler.includes(ben.id) ? '' : '/takimlar'}` };
     const adi = i.takimAdi || 'Takımın';
     if (i.uyeler.includes(ben.id)) {
       if (i.durum === 'secildi') liste.push({ id: `c${i.id}`, metin: `${adi} seçildi, tebrikler`, alt: i.yarisma, onemli: true, ...ortak });

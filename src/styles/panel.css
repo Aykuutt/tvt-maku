@@ -1025,6 +1025,53 @@ button.bilgi:hover .metin b {
 .hk-cubuk {
   display: none;
 }
+/* Hackathonun menüden açılan sayfaları */
+.hk-baslik {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+.hk-baslik a {
+  color: var(--ana);
+  font-weight: 650;
+  text-decoration: none;
+}
+.hk-baslik a:hover {
+  text-decoration: underline;
+}
+.hk-baslik :is(h1, h2) {
+  font-size: clamp(2.1rem, 4.4vw, 3.2rem);
+  line-height: 1.05;
+}
+.hk-bolum.hk-tek > summary {
+  display: none;
+}
+.hk-bolum.hk-tek > .hk-ic {
+  padding-top: 0;
+}
+.hk-kisayol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+.hk-kisayol a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.2rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--golge);
+  font-weight: 650;
+  text-decoration: none;
+}
+.hk-kisayol a:hover {
+  color: var(--ana);
+}
+.hk-kisayol b {
+  color: var(--ana);
+}
 /* Hackathon ve etkinlik sayfası: her şey tek sayfada, büyük ve açık */
 .hk {
   display: grid;
@@ -1307,10 +1354,16 @@ button.bilgi:hover .metin b {
 
 /* Yalnızca telefon: afiş başta, bölümler kapalı, altta sabit çubuk (etkinlik-parca.ts aynı sınırı kullanır) */
 @media (max-width: 600px) {
+  .hk-kisayol {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hk-kisayol a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .hk-ust {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hk-bolum > summary {
+  .hk-bolum:not(.hk-acik) > summary {
     cursor: pointer;
   }
   .hk {
@@ -1371,22 +1424,22 @@ button.bilgi:hover .metin b {
   body:has(.hk-cubuk) .alt {
     padding-bottom: 6.5rem;
   }
-  .hk-bolum {
+  .hk-bolum:not(.hk-acik) {
     padding: 0.5rem 1.1rem;
     border-radius: 20px;
     background: #fff;
     box-shadow: var(--golge);
   }
-  .hk-bolum > summary {
+  .hk-bolum:not(.hk-acik) > summary {
     width: 100%;
     min-height: 3rem;
   }
-  .hk-bolum > summary .etiket {
+  .hk-bolum:not(.hk-acik) > summary .etiket {
     padding: 0;
     background: none;
     color: var(--ic);
   }
-  .hk-bolum > summary::after {
+  .hk-bolum:not(.hk-acik) > summary::after {
     content: '';
     position: static;
     flex: none;
@@ -1400,10 +1453,10 @@ button.bilgi:hover .metin b {
   .hk-bolum[open] > summary::after {
     transform: translateY(25%) rotate(225deg);
   }
-  .hk-ic {
+  .hk-bolum:not(.hk-acik) > .hk-ic {
     padding: 0.4rem 0 0.8rem;
   }
-  .hk-ic > .hk-kutu {
+  .hk-bolum:not(.hk-acik) > .hk-ic > .hk-kutu {
     padding: 0;
     box-shadow: none;
   }
@@ -1417,7 +1470,6 @@ button.bilgi:hover .metin b {
     font-size: 1.15rem;
   }
   .hk-adim li {
-    padding: 0.2rem 0;
-    box-shadow: none;
+    padding: 0.9rem 1.1rem;
   }
 }

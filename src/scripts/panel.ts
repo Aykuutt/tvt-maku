@@ -4,7 +4,7 @@ import { siniflar, yol } from '../icerik';
 import { auth, donus, hataKodu, hataYaz } from './fb';
 import { afisHazirla, afisResmi, type Afis } from './afis';
 import { bildirimler, neZaman, okunmamis } from './bildirim';
-import { anlat, bolumeIn, bolumu, kalanYazi, kapak, kosullar, nerede, oduller, program, satirlari, ustAlan } from './etkinlik-parca';
+import { anlat, bolumu, hackSayfasi, kalanYazi, kapak, kosullar, menuKur, nerede, oduller, ortakGorunumler, program, satirlari, ustAlan, type Gorunum } from './etkinlik-parca';
 import { grafikCiz, kartDoldur, sinifYaz } from './kart';
 import {
   alan,
@@ -219,10 +219,7 @@ const hackDugmesi = (e: Etkinlik) => {
   if (gecti(e.tarih)) return rozet('Başladı');
   if (t) return t.sahip === ben.id ? basvurDugmesi(t, e) : rozet('Takımdasın');
   if (basvuruBitti(e)) return rozet('Başvuru bitti');
-  return dugme('Takımla katıl', () => {
-    if (sekme !== `etkinlik/${e.id}`) etkinlikAc(e.id);
-    takimlaraIn();
-  }, 'dugme-ana');
+  return dugme('Takımla katıl', () => etkinlikAc(e.id, 'takimlar'), 'dugme-ana');
 };
 /** Yönetimin seçim listesi: önce karar bekleyenler, en sonda henüz başvurmayanlar */
 const takimSecimi = (e: Etkinlik) => {
@@ -277,7 +274,8 @@ const koltuklar = (e: Etkinlik) =>
   );
 const doluluk = (e: Etkinlik) => (e.tur === 'Hackathon' ? `${takimlari(e).length} takım` : e.kontenjan ? `${e.sayi}/${e.kontenjan} dolu` : `${e.sayi} kişi kayıtlı`);
 /* ---------- ETKİNLİK SAYFASI ---------- */
-const etkinlikAc = (id: string) => ac(`etkinlik/${id}`);
+/** `bolum`: hackathonun menüsündeki sayfalardan biri */
+const etkinlikAc = (id: string, bolum = '') => ac(`etkinlik/${id}${bolum && bolum !== 'hakkinda' ? `/${bolum}` : ''}`);
 /* Yoklamayı yönetenin açık sayfası: kayıtlılar ve kod */
 let izlenen = { kim: '', gelenler: [] as Katilim[], kod: '', birak: () => {} };
 const izle = (id: string) => {
@@ -309,7 +307,7 @@ const etkinlikUstu = (e: Etkinlik) =>
 const yolun = (e: Etkinlik) => {
   const t = takimim(e);
   const adimlar: [string, boolean, Cocuk?][] = [
-    [t ? `Takımın: ${takimAdi(t)}` : 'Takımını bul ya da kur', Boolean(t), t ? baglanti('Takımına bak', () => ilanAc(t.id)) : dugme('Takımlara bak', takimlaraIn)],
+    [t ? `Takımın: ${takimAdi(t)}` : 'Takımını bul ya da kur', Boolean(t), t ? baglanti('Takımına bak', () => ilanAc(t.id)) : dugme('Takımlara bak', () => etkinlikAc(e.id, 'takimlar'))],
     t?.durum
       ? ['Takımın başvurdu', true]
       : [t && t.sahip !== ben.id ? `${t.kisiler[t.sahip].ad} takım adına başvuracak` : `Takımınla başvur${e.sonBasvuru ? `, son gün ${kisaGun(e.sonBasvuru)}` : ''}`, false, t?.sahip === ben.id && basvurDugmesi(t, e)],
@@ -356,7 +354,6 @@ const takimlar = (e: Etkinlik) => {
   b.id = 'takimlar';
   return b;
 };
-const takimlaraIn = () => bolumeIn(document.querySelector('#takimlar'));
 
 /* Hackathondan önceki online eğitimler: hackathona başvuran buradan doğrudan yayına girer */
 const egitimleri = (e: Etkinlik) => v.etkinlikler.filter((x) => x.ust === e.id);
@@ -408,15 +405,6 @@ const katilanlar = (e: Etkinlik) => {
       ),
   );
 };
-const hackDurumu = (e: Etkinlik) => {
-  const t = takimlari(e);
-  return kutu(
-    h('h3', {}, 'Takımlar'),
-    h('p', {}, t.length ? `${t.length} takım kuruldu, ${t.filter((i) => i.durum).length} takım başvurdu.` : 'Henüz takım kurulmadı.'),
-    bitti(e) && h('p', {}, `${e.gelen} kişi geldi.`),
-    !bitti(e) && e.kontenjan > 0 && soluk(`Hackathonda ${e.kontenjan} kişilik yer var.`),
-  );
-};
 const durumBilgisi = (e: Etkinlik) =>
   kutu(
     h('h3', {}, 'Kayıtlar'),
@@ -425,35 +413,55 @@ const durumBilgisi = (e: Etkinlik) =>
     !bitti(e) && e.online && !v.katilimim.has(e.id) && !yapabilir('yoklama') && soluk('Kaydolunca Google Meet bağlantısı yukarıda çıkar.'),
     !bitti(e) && e.online && !e.meet && v.katilimim.has(e.id) && soluk('Google Meet bağlantısı eklenince yukarıda çıkacak.'),
   );
-/** Her şey tek sayfada: solda etkinliğin kendisi, sağda üyenin durumu ve duyurular */
-const etkinlikDetay = (e: Etkinlik) => {
-  const duyurulari = v.duyurular.filter((d) => d.etkinlik === e.id);
-  const sol = [e.tur === 'Hackathon' && yapabilir('etkinlik') && !bitti(e) && takimSecimi(e), anlat(e), e.tur === 'Hackathon' && egitimler(e), program(e), oduller(e), kosullar(e), e.tur === 'Hackathon' && takimlar(e)].filter((x): x is HTMLElement => Boolean(x));
-  const sag = h(
-    'div',
-    { className: 'panel-dikey' },
-    e.yoklama && !v.katilimim.get(e.id)?.geldi && h('div', { className: 'yoklama' }, h('h3', {}, 'Oradaysan ekrandaki kodu yaz'), kodFormu(e)),
-    e.tur === 'Hackathon' && !bitti(e) && yolun(e),
-    e.tur === 'Hackathon' ? hackDurumu(e) : durumBilgisi(e),
-    (duyurulari.length > 0 || yapabilir('duyuru')) &&
-      bolumu(
-        `Duyurular${duyurulari.length ? ` (${duyurulari.length})` : ''}`,
-        ...duyurulari.map(duyuruKutusu),
-        !duyurulari.length && soluk('Henüz duyuru yok. Yazınca katılanların panelinde bildirim çıkar.'),
-        yapabilir('duyuru') && islem(dugme('Duyuru yaz', () => duyuruPenceresi(e))),
-      ),
+const duyuruBolumu = (e: Etkinlik) => {
+  const d = v.duyurular.filter((x) => x.etkinlik === e.id);
+  if (!d.length && !yapabilir('duyuru')) return null;
+  return bolumu(
+    `Duyurular${d.length ? ` (${d.length})` : ''}`,
+    ...d.map(duyuruKutusu),
+    !d.length && soluk('Henüz duyuru yok. Yazınca katılanların panelinde bildirim çıkar.'),
+    yapabilir('duyuru') && islem(dugme('Duyuru yaz', () => duyuruPenceresi(e))),
   );
+};
+const yoklamaKutusu = (e: Etkinlik) => e.yoklama && !v.katilimim.get(e.id)?.geldi && h('div', { className: 'yoklama' }, h('h3', {}, 'Oradaysan ekrandaki kodu yaz'), kodFormu(e));
+const yonetimDugmeleri = (e: Etkinlik) =>
+  yapabilir('etkinlik') &&
+  islem(
+    dugme('Düzenle', () => etkinlikFormu(e)),
+    e.tur === 'Hackathon' && h('a', { className: 'dugme', href: `${yol('/hackathon')}#${e.id}`, target: '_blank' }, 'Herkesin gördüğü sayfa'),
+    baglanti('Etkinliği sil', () => eminMisin(`${e.ad} silinsin mi?`, 'Evet, sil', () => yap(veri.etkinlikSil(e).then(() => ac('etkinlikler')), 'Etkinlik silindi.', { kapat: true }), 'Afişi, kayıtları, yoklaması ve duyuruları da silinir. Bunu geri alamazsın.'), 'sil'),
+  );
+/** Hackathonun sayfaları üstteki menüden açılır */
+const hackDetay = (e: Etkinlik, kod: string) => {
+  const [ilkOrtak, ...ortak] = ortakGorunumler(e).sort((a, b) => Number(b.kod === 'program') - Number(a.kod === 'program'));
+  const egitim = egitimler(e);
+  const duyuru = duyuruBolumu(e);
+  const gorunumler: Gorunum[] = [
+    { kod: 'hakkinda', ad: 'Hakkında', ic: () => [etkinlikUstu(e), yonetimDugmeleri(e), yoklamaKutusu(e), !bitti(e) && yolun(e), anlat(e)] },
+    ...(ilkOrtak ? [ilkOrtak] : []),
+    ...(egitim ? [{ kod: 'egitimler', ad: 'Eğitimler', sayi: egitimleri(e).length, ic: () => [egitim] }] : []),
+    { kod: 'takimlar', ad: 'Takımlar', sayi: takimlari(e).length, ic: () => [yapabilir('etkinlik') && !bitti(e) && takimSecimi(e), takimlar(e)] },
+    ...(duyuru ? [{ kod: 'duyurular', ad: 'Duyurular', sayi: v.duyurular.filter((d) => d.etkinlik === e.id).length, ic: () => [duyuru] }] : []),
+    ...ortak,
+    ...(yapabilir('yoklama') ? [{ kod: 'yoklama', ad: 'Yoklama', ic: () => [katilanlar(e)] }] : []),
+  ];
+  const geri = h('a', { href: yol('/panel') }, '‹ Panele dön');
+  geri.onclick = (o) => {
+    o.preventDefault();
+    ac('ozet');
+  };
+  return h('div', { className: 'hk etkinlik-sayfa' }, ...hackSayfasi({ e, gorunumler, kod, adres: (k) => `#etkinlik/${e.id}${k === 'hakkinda' ? '' : `/${k}`}`, ac: (k) => etkinlikAc(e.id, k), geri, baslikAdi: 'h2' }));
+};
+/** Diğer etkinlikler tek sayfada: solda etkinliğin kendisi, sağda üyenin durumu ve duyurular */
+const etkinlikDetay = (e: Etkinlik) => {
+  const sol = [anlat(e), program(e), oduller(e), kosullar(e)].filter((x): x is HTMLElement => Boolean(x));
+  const sag = h('div', { className: 'panel-dikey' }, yoklamaKutusu(e), durumBilgisi(e), duyuruBolumu(e));
   return h(
     'div',
     { className: 'hk etkinlik-sayfa' },
-    e.ust && v.etkinlikler.some((x) => x.id === e.ust) && baglanti(`‹ ${v.etkinlikler.find((x) => x.id === e.ust)!.ad}`, () => etkinlikAc(e.ust), 'hk-geri'),
+    e.ust && v.etkinlikler.some((x) => x.id === e.ust) && baglanti(`‹ ${v.etkinlikler.find((x) => x.id === e.ust)!.ad}`, () => etkinlikAc(e.ust, 'egitimler'), 'hk-geri'),
     etkinlikUstu(e),
-    yapabilir('etkinlik') &&
-      islem(
-        dugme('Düzenle', () => etkinlikFormu(e)),
-        e.tur === 'Hackathon' && h('a', { className: 'dugme', href: `${yol('/hackathon')}#${e.id}`, target: '_blank' }, 'Herkesin gördüğü sayfa'),
-        baglanti('Etkinliği sil', () => eminMisin(`${e.ad} silinsin mi?`, 'Evet, sil', () => yap(veri.etkinlikSil(e).then(() => ac('etkinlikler')), 'Etkinlik silindi.', { kapat: true }), 'Afişi, kayıtları, yoklaması ve duyuruları da silinir. Bunu geri alamazsın.'), 'sil'),
-      ),
+    yonetimDugmeleri(e),
     sol.length ? h('div', { className: 'panel-iki hk-iki' }, h('div', { className: 'hk' }, ...sol), sag) : sag,
     yapabilir('yoklama') && bolumu('Katılanlar', katilanlar(e)),
   );
@@ -618,10 +626,7 @@ const hackSeridi = () => {
       h('p', {}, `${e.bitis ? aralik(e) : gunYaz(e.tarih)}, ${nerede(e)}`),
       h('p', {}, [odul && `Ödül: ${odul}`, son !== null && (son ? `Başvuru için ${son} gün var` : 'Başvuru bugün bitiyor')].filter(Boolean).join('. ')),
     ),
-    islem(dugme('Sayfasına git', () => etkinlikAc(e.id)), dugme('Takımlar', () => {
-      ac(`etkinlik/${e.id}`);
-      takimlaraIn();
-    })),
+    islem(dugme('Sayfasına git', () => etkinlikAc(e.id)), dugme('Takımlar', () => etkinlikAc(e.id, 'takimlar'))),
   );
 };
 
@@ -1327,10 +1332,13 @@ function anaCiz(odakla: boolean) {
   if (v.durum === 'basvurusuz') return sadeEkran('Merhaba.', 'Topluluğa katılmak için bir adım kaldı.', basvurusuz());
   if (v.durum === 'bekliyor') return sadeEkran(`Merhaba, ${ilkAd}.`, 'Aramıza katılmana az kaldı.', bekliyor());
   if (v.durum === 'hata') return sadeEkran('Bağlanamadık.', 'İnternetini kontrol edip sayfayı yenile.', kutu(baslik('Bilgiler gelmedi'), islem(dugme('Yenile', () => location.reload(), 'dugme-ana'), dugme('Çıkış yap', cikisYap))));
-  if (v.durum !== 'uye') return;
+  if (v.durum !== 'uye') return menuKur(null);
   ben = v.ben!;
   const hepsi = sekmeler();
-  const etkinlik = sekme.startsWith('etkinlik/') ? v.etkinlikler.find((e) => `etkinlik/${e.id}` === sekme) : undefined;
+  const [, etkinlikAdi, etkinlikBolumu = ''] = sekme.startsWith('etkinlik/') ? sekme.split('/') : [];
+  const etkinlik = v.etkinlikler.find((e) => e.id === etkinlikAdi);
+  const hackMi = etkinlik?.tur === 'Hackathon';
+  if (!hackMi) menuKur(null);
   const acik = hepsi.find(([kod]) => kod === (sekme.startsWith('etkinlik/') ? 'etkinlikler' : sekme)) ?? hepsi[0];
   if (!etkinlik) sekme = acik[0];
   izle(etkinlik?.id ?? '');
@@ -1341,7 +1349,7 @@ function anaCiz(odakla: boolean) {
     nav.append(b);
   });
   const ozetMi = acik[0] === 'ozet';
-  kok.replaceChildren(karsila(ozetMi), h('div', { className: 'ust-sira' }, nav, zil()), ...(ozetMi ? canliSeritler() : []), etkinlik ? etkinlikDetay(etkinlik) : acik[2]());
+  kok.replaceChildren(...(hackMi ? [] : [karsila(ozetMi)]), h('div', { className: 'ust-sira' }, nav, zil()), ...(ozetMi ? canliSeritler() : []), hackMi ? hackDetay(etkinlik, etkinlikBolumu) : etkinlik ? etkinlikDetay(etkinlik) : acik[2]());
   const secili = nav.querySelector<HTMLElement>('[aria-current]')!;
   nav.scrollLeft = secili.offsetLeft - nav.offsetLeft - 40;
   if (odakla && !pencere.open) kok.querySelector<HTMLElement>(':scope > :last-child h2[tabindex]')?.focus({ preventScroll: true });

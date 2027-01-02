@@ -117,7 +117,8 @@ const menu = [
         const acik = ust.classList.toggle('acik');
         dugme.setAttribute('aria-expanded', String(acik));
       });
-      document.querySelectorAll('#menu a').forEach((a) => a.addEventListener('click', kapat));
+      /* Hackathon sayfası menüyü değiştirdiği için tek tek bağlantılar yerine menünün kendisi dinlenir */
+      document.querySelector('#menu')!.addEventListener('click', (e) => (e.target as Element).closest('a') && kapat());
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && ust.classList.contains('acik')) {
           kapat();

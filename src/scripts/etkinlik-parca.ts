@@ -29,23 +29,87 @@ const nedir = 'Bu hackathon ne?';
 const acikMi = (ana: string) => !dar.matches || (acik.get(ana) ?? (ana === nedir || ana === 'Ne yapacağız?'));
 /* Pencere büyüyünce hepsi açılır, telefon boyuna inince yeniden kapanır */
 dar.addEventListener('change', () =>
-  document.querySelectorAll<HTMLDetailsElement>('.hk-bolum').forEach((b) => (b.open = acikMi(b.dataset.ad!))),
+  document.querySelectorAll<HTMLDetailsElement>('.hk-bolum:not(.hk-acik)').forEach((b) => (b.open = acikMi(b.dataset.ad!))),
 );
 export const bolumu = (ad: string, ...c: Cocuk[]): HTMLElement => {
   const ana = ad.replace(/ \(.*/, '');
   const b: HTMLDetailsElement = h(
     'details',
     { className: 'hk-bolum', open: acikMi(ana) },
-    h('summary', { onclick: (o: Event) => (dar.matches ? acik.set(ana, !b.open) : o.preventDefault()) }, h('h3', { className: 'etiket' }, ad)),
+    h('summary', { onclick: (o: Event) => (dar.matches && !b.classList.contains('hk-acik') ? acik.set(ana, !b.open) : o.preventDefault()) }, h('h3', { className: 'etiket' }, ad)),
     h('div', { className: 'hk-ic' }, ...c),
   );
   b.dataset.ad = ana;
   return b;
 };
-export const bolumeIn = (b: HTMLElement | null) => {
-  if (!(b instanceof HTMLDetailsElement)) return;
-  if (!b.open) b.querySelector('summary')!.click();
-  b.scrollIntoView();
+
+/* ---------- HACKATHON SAYFASI ----------
+   Hackathona girince üstteki menü onun başlıklarına döner; her başlık kendi kısa sayfasını açar. */
+export interface Gorunum {
+  kod: string;
+  ad: string;
+  /** Kısayolda adın yanında görünen sayı */
+  sayi?: number;
+  /** Başka sayfaya gidiyorsa adresi */
+  href?: string;
+  ic: () => Cocuk[];
+}
+interface Hack {
+  e: Vitrin;
+  gorunumler: Gorunum[];
+  kod: string;
+  adres: (kod: string) => string;
+  /** Panelde sayfa yenilenmeden açmak için */
+  ac?: (kod: string) => void;
+  geri: HTMLAnchorElement;
+  baslikAdi: 'h1' | 'h2';
+}
+let asilMenu: Node[] | null = null;
+let menuIzi = '';
+/** null: sitenin kendi menüsüne dön */
+export const menuKur = (iz: string | null, baglar: HTMLElement[] = []) => {
+  const menu = document.querySelector<HTMLElement>('#menu');
+  if (!menu || (iz ?? '') === menuIzi) return;
+  menuIzi = iz ?? '';
+  asilMenu ??= [...menu.childNodes];
+  menu.replaceChildren(...(iz === null ? asilMenu : baglar));
+  menu.classList.toggle('hk-menu', iz !== null);
+  menu.ariaLabel = iz === null ? 'Ana menü' : 'Hackathon menüsü';
+};
+export const hackSayfasi = ({ e, gorunumler, kod, adres, ac, geri, baslikAdi }: Hack): HTMLElement[] => {
+  const ilk = gorunumler[0];
+  const secili = gorunumler.find((g) => g.kod === kod && !g.href) ?? ilk;
+  const bag = (g: Gorunum, sinif: string, ...c: Cocuk[]) => {
+    const a = h('a', { className: sinif, href: g.href ?? adres(g.kod) }, ...c);
+    if (ac && !g.href)
+      a.onclick = (o) => {
+        o.preventDefault();
+        ac(g.kod);
+      };
+    return a;
+  };
+  geri.className = 'hk-don';
+  menuKur(
+    `${e.id}|${secili.kod}|${gorunumler.map((g) => g.kod + (g.href ?? '')).join()}`,
+    [...gorunumler.map((g) => {
+      const a = bag(g, '', g.ad);
+      if (g === secili) a.setAttribute('aria-current', 'page');
+      return a;
+    }), geri],
+  );
+  const ic = secili.ic().filter((x): x is HTMLElement => x instanceof HTMLElement);
+  const bolumler = ic.filter((x): x is HTMLDetailsElement => x instanceof HTMLDetailsElement);
+  bolumler.forEach((b) => {
+    b.open = true;
+    b.classList.add('hk-acik');
+  });
+  if (secili === ilk) {
+    const kisayol = h('nav', { className: 'hk-kisayol', ariaLabel: 'Hackathon bölümleri' }, ...gorunumler.slice(1).map((g) => bag(g, '', g.ad, g.sayi ? h('b', {}, String(g.sayi)) : null)));
+    return [ic[0], kisayol, ...ic.slice(1)];
+  }
+  /* Sayfanın adı zaten üstte yazıyor, tek bölümün kendi başlığı tekrar etmesin */
+  if (bolumler.length === 1) bolumler[0].classList.add('hk-tek');
+  return [h('div', { className: 'hk-baslik' }, bag(ilk, '', `‹ ${e.ad}`), h(baslikAdi, { tabIndex: -1 }, secili.ad)), ...ic];
 };
 
 /** Büyük üst alan: adı, tarihi, son başvurusu ve afişi bir bakışta görünür */
@@ -124,3 +188,14 @@ export const kosullar = (e: Vitrin) => {
   if (e.takim) m.unshift(`Takımlar: ${e.takim}`);
   return m.length ? bolumu('Katılım koşulları', h('div', { className: 'hk-kutu' }, maddeler(m))) : null;
 };
+/** İki sayfada da aynı olan bölümler; boş olan menüye girmez */
+export const ortakGorunumler = (e: Vitrin): Gorunum[] =>
+  (
+    [
+      ['program', 'Program', program],
+      ['oduller', 'Ödüller', oduller],
+      ['kosullar', 'Koşullar', kosullar],
+    ] as [string, string, (e: Vitrin) => HTMLElement | null][]
+  )
+    .filter(([, , f]) => f(e))
+    .map(([kod, ad, f]) => ({ kod, ad, ic: () => [f(e)] }));
